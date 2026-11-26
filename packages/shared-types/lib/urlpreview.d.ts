@@ -98,6 +98,14 @@ export interface UrlPreview {
      * Additional keys to be included in a bundled preview. May be undefined.
      */
     additionalBundleContent?: Record<string, unknown>;
+
+    /**
+     * What to include when the preview is bundled into a sent message (MSC4095).
+     * - `"full"` (default): the title, description, og:url and image.
+     * - `"url-only"`: only `matched_url` (plus `additionalBundleContent`), so that each recipient builds
+     *   their own preview, e.g. when the preview content depends on the viewer's credentials.
+     */
+    bundleMode?: "full" | "url-only";
 }
 
 /** Snapshot data for the URL previews attached to an event. */

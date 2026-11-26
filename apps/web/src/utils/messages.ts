@@ -198,8 +198,13 @@ export async function attachUrlPreviews(
      * convert a UrlPreview to a bundle
      * if the UrlPreview contains an image and we are in an encrypted room, it uploads
      * the image to create a bundled with an EncryptedFile
+     * a "url-only" preview is bundled as its URL alone, so recipients build their own preview
      */
     async function bundleFromPreview(preview: UrlPreview): Promise<UnstableBundledUrlPreviewSingle> {
+        if (preview.bundleMode === "url-only") {
+            return { matched_url: preview.link, ...preview.additionalBundleContent };
+        }
+
         const out: UnstableBundledUrlPreviewSingle = {
             "matched_url": preview.link,
             "og:url": preview.ogUrl,
@@ -253,8 +258,11 @@ export async function attachUrlPreviews(
         return out;
     }
 
-    // if encrypted + has previews
-    if (isRoomEncrypted && previewsToAttach.some((preview) => isBundledImage(preview.image)))
+    // if encrypted + has preview images to upload
+    if (
+        isRoomEncrypted &&
+        previewsToAttach.some((preview) => preview.bundleMode !== "url-only" && isBundledImage(preview.image))
+    )
         putSendingMessageInTimeline();
 
     const bundle = await Promise.all(previewsToAttach.map(bundleFromPreview));

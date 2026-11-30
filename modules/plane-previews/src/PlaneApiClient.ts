@@ -9,7 +9,14 @@ import type { z } from "zod/mini";
 
 import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneCredentialProvider } from "./PlaneCredentialProvider";
-import { type PlaneProject, PlaneProjectSchema, type PlaneWorkItem, PlaneWorkItemSchema } from "./planeApiSchemas";
+import {
+    type PlaneProject,
+    PlaneProjectSchema,
+    type PlaneUser,
+    PlaneUserSchema,
+    type PlaneWorkItem,
+    PlaneWorkItemSchema,
+} from "./planeApiSchemas";
 import type { WorkItemRef } from "./workItemUrl";
 
 /** How long to wait for Plane before giving up on a request. */
@@ -80,6 +87,16 @@ export class PlaneApiClient {
 
         const url = `${workspaceUrl(instance, workspace)}/projects/${encodeURIComponent(projectId)}/`;
         return await this.get(instance, url, headers, PlaneProjectSchema);
+    }
+
+    /**
+     * Check a personal API token by fetching the user it belongs to. Uses the given token, not the stored
+     * credentials, so a token can be checked before it is saved.
+     * @throws PlaneApiError on an HTTP error (403 for an invalid token), or while the instance is rate limited;
+     *   another error if Plane is unreachable or answers unexpected data.
+     */
+    public async getApiTokenUser(instance: string, apiToken: string): Promise<PlaneUser> {
+        return await this.get(instance, `${instance}/api/v1/users/me/`, { "X-API-Key": apiToken }, PlaneUserSchema);
     }
 
     private async get<T>(

@@ -47,11 +47,14 @@ export class WorkItemPreviews {
 
     /**
      * @param showTooltipOnLink - whether the platform lacks a tooltip on links (see `UrlPreview`).
+     * @param onCredentialRefused - called with the instance when Plane answers 401 or 403, which may mean that
+     *   the user's credential is no longer valid, or only that the user cannot see the work item.
      */
     public constructor(
         private readonly client: PlaneApiClient,
         private readonly translate: Translate,
         private readonly showTooltipOnLink: boolean,
+        private readonly onCredentialRefused: (instance: string) => void = () => {},
     ) {}
 
     /**
@@ -92,6 +95,7 @@ export class WorkItemPreviews {
         } catch (error) {
             if (error instanceof PlaneApiError && error.isAccessDenied) {
                 console.debug("[PlanePreviews] Plane refused access to the work item", error);
+                if (error.status !== 404) this.onCredentialRefused(ref.instance);
                 return { preview: null, outcome: "denied" };
             }
             if (error instanceof PlaneApiError && error.isRateLimited) {

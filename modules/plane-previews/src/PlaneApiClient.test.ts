@@ -177,6 +177,16 @@ describe("PlaneApiClient", () => {
         expect(requestedUrls()).toEqual([`${API}/projects/${PROJECT_ID}/`]);
     });
 
+    it("checks a personal API token with the given token, not the stored credential", async () => {
+        const user = { id: "u", display_name: "alice" };
+        fetchMock.mockResolvedValue(json(200, user));
+
+        await expect(client.getApiTokenUser(INSTANCE, "candidate")).resolves.toEqual(user);
+        expect(requestedUrls()).toEqual([`${INSTANCE}/api/v1/users/me/`]);
+        expect(fetchMock.mock.calls[0][1]).toMatchObject({ headers: { "X-API-Key": "candidate" } });
+        expect(credentials.getAuthHeaders).not.toHaveBeenCalled();
+    });
+
     it("reports server errors as neither an access refusal nor a rate limit", () => {
         expect(new PlaneApiError(502, API)).toMatchObject({ isAccessDenied: false, isRateLimited: false });
     });

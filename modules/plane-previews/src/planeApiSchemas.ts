@@ -49,6 +49,12 @@ export const PlaneProjectSchema = z.looseObject({
     identifier: z.string(),
 });
 
+/** The user a credential belongs to, from `/users/me/`. */
+export const PlaneUserSchema = z.looseObject({
+    id: z.string(),
+    display_name: OptionalString,
+});
+
 /** A Plane work item. */
 export type PlaneWorkItem = z.infer<typeof PlaneWorkItemSchema>;
 
@@ -57,3 +63,6 @@ export type PlaneMember = z.infer<typeof PlaneMemberSchema>;
 
 /** A Plane project. */
 export type PlaneProject = z.infer<typeof PlaneProjectSchema>;
+
+/** A Plane user. */
+export type PlaneUser = z.infer<typeof PlaneUserSchema>;

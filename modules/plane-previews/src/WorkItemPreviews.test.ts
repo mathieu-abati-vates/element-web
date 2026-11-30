@@ -35,6 +35,7 @@ describe("WorkItemPreviews", () => {
         getWorkItem: vi.fn<PlaneApiClient["getWorkItem"]>(),
         getProject: vi.fn<PlaneApiClient["getProject"]>(),
     };
+    const onCredentialRefused = vi.fn<(instance: string) => void>();
     let previews: WorkItemPreviews;
 
     beforeEach(() => {
@@ -42,7 +43,7 @@ describe("WorkItemPreviews", () => {
             workItem(Number((r as WorkItemByIdentifier).identifier.split("-")[1])),
         );
         client.getProject.mockResolvedValue(PROJECT);
-        previews = new WorkItemPreviews(client as unknown as PlaneApiClient, (key) => key, false);
+        previews = new WorkItemPreviews(client as unknown as PlaneApiClient, (key) => key, false, onCredentialRefused);
     });
 
     afterEach(() => {
@@ -99,6 +100,16 @@ describe("WorkItemPreviews", () => {
 
         await expect(previews.getPreview(LINK, ref("TEST-3"))).resolves.toBeNull();
         expect(debug).toHaveBeenCalled();
+        expect(onCredentialRefused).toHaveBeenCalledWith(INSTANCE);
+    });
+
+    // A 404 is about the work item, never about the credential.
+    it("does not report a 404 as a refused credential", async () => {
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        client.getWorkItem.mockRejectedValue(new PlaneApiError(404, LINK));
+
+        await previews.getPreview(LINK, ref("TEST-3"));
+        expect(onCredentialRefused).not.toHaveBeenCalled();
     });
 
     it("returns null, and warns, when Plane fails", async () => {

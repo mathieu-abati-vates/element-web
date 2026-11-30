@@ -58,6 +58,30 @@ export function buildWorkItemUrlRegex(instances: string[]): RegExp {
 }
 
 /**
+ * Build a function that finds the instances whose work items a text links to, e.g. a message body.
+ * Each link found is checked with {@link parseWorkItemUrl}, so it agrees with the preview handler.
+ * @param instances - origins from the module configuration.
+ * @returns a function giving the origins of the linked instances, without duplicates.
+ */
+export function buildWorkItemInstanceFinder(instances: string[]): (text: string) => string[] {
+    const origins = instances.map(escapeRegExp).join("|");
+    // A link starts after a space, quote or bracket (not inside another URL), and ends after the work item,
+    // maybe with a slash, a query or a hash: a longer path is another page.
+    const start = `(?<![\\w/.:@%+-])`;
+    const end = `(?=/?(?:[\\s?#"'<>()[\\].,;:!]|$))`;
+    const path = `${WORKSPACE}/(?:browse/${IDENTIFIER}|projects/${UUID}/issues/${UUID})`;
+    const pattern = `${start}(?:${origins})/${path}${end}`;
+    return (text) => {
+        const found = new Set<string>();
+        for (const [link] of text.matchAll(new RegExp(pattern, "gi"))) {
+            const workItem = parseWorkItemUrl(link, instances);
+            if (workItem) found.add(workItem.instance);
+        }
+        return [...found];
+    };
+}
+
+/**
  * Find the work item a link points to.
  * @param link - the URL found in a message.
  * @param instances - origins from the module configuration. Links to any other origin are ignored, so

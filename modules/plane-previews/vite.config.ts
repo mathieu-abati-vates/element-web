@@ -7,6 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { fileURLToPath } from "node:url";
 import { mergeConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
 import baseConfig from "@element-hq/element-web-module-api/vite.base.ts";
 
 export default mergeConfig(baseConfig, {
@@ -18,4 +19,5 @@ export default mergeConfig(baseConfig, {
             formats: ["es"],
         },
     },
+    plugins: [react()],
 });

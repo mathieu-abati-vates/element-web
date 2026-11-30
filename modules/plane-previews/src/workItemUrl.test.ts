@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { describe, expect, it } from "vitest";
 
-import { buildWorkItemUrlRegex, parseWorkItemUrl } from "./workItemUrl";
+import { buildWorkItemInstanceFinder, buildWorkItemUrlRegex, parseWorkItemUrl } from "./workItemUrl";
 
 const INSTANCES = ["https://plane.example.com", "http://plane.vm.test"];
 const PROJECT_ID = "072f4ec9-6f59-4fe9-83dd-bafb7986ffa6";
@@ -90,5 +90,30 @@ describe("buildWorkItemUrlRegex", () => {
     it("escapes regex characters in the origins", () => {
         const dotRegex = buildWorkItemUrlRegex(["https://plane.example.com"]);
         expect(dotRegex.test("https://planeXexample.com/a/browse/A-1/")).toBe(false);
+    });
+});
+
+describe("buildWorkItemInstanceFinder", () => {
+    const findInstances = buildWorkItemInstanceFinder(INSTANCES);
+
+    it.each(WORK_ITEM_LINKS)("finds the instance of %s in a text", (link) => {
+        expect(findInstances(`See (${link}) please`)).toEqual([new URL(link).origin]);
+    });
+
+    it.each(OTHER_LINKS)("finds nothing in a text with %s", (link) => {
+        expect(findInstances(`See ${link} please`)).toEqual([]);
+    });
+
+    it("lists each instance once", () => {
+        const text = [
+            "https://plane.example.com/acme/browse/TEST-3/",
+            '<a href="https://plane.example.com/acme/browse/TEST-4/">TEST-4</a>',
+            "[TEST-5](http://plane.vm.test/test/browse/TEST-5/)",
+        ].join("\n");
+        expect(findInstances(text)).toEqual(["https://plane.example.com", "http://plane.vm.test"]);
+    });
+
+    it("does not take a longer identifier for a shorter one", () => {
+        expect(findInstances("https://plane.example.com/acme/browse/TEST-3x/")).toEqual([]);
     });
 });

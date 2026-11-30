@@ -4,7 +4,11 @@ Authenticated previews of links to [Plane](https://plane.so) work items in Eleme
 Each viewer's client fetches the work item with that viewer's own Plane credentials; the sent event only carries the
 URL.
 
-Work in progress: users cannot connect their Plane account yet, so work item links keep their usual preview.
+Users connect from the invitation shown under messages that link to work items: they paste a Plane personal access
+token, which the module checks with Plane and keeps on the device only. When Plane later refuses the token (expired
+or revoked), the invitation comes back to reconnect.
+
+Work in progress: OAuth is not supported yet.
 
 ## Configuration
 

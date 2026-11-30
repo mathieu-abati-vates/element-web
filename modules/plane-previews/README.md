@@ -1,0 +1,32 @@
+# @element-hq/element-web-module-plane-previews
+
+Authenticated previews of links to [Plane](https://plane.so) work items in Element Web and Element Desktop.
+Each viewer's client fetches the work item with that viewer's own Plane credentials; the sent event only carries the
+URL.
+
+Work in progress: the module recognises work item links but does not fetch them from Plane yet.
+
+## Configuration
+
+Under the configuration key `io.element.element-web-modules.plane-previews`:
+
+| Key                             | Type     | Description                                                 |
+| ------------------------------- | -------- | ----------------------------------------------------------- |
+| `instances`                     | string[] | Required. Origins of the Plane instances.                   |
+| `auth.pat`                      | boolean  | Allow connecting with a personal API token. Default `true`. |
+| `auth.oauth.client_id`          | string   | Client id of the OAuth app registered in Plane.             |
+| `auth.oauth.redirect_uri`       | string   | Callback page Plane redirects to after consent.             |
+| `auth.oauth.token_exchange_url` | string   | Endpoint holding the client secret, which talks to Plane.   |
+| `auth.oauth.scope`              | string   | Space-separated OAuth scopes. Default `read`.               |
+
+Recognised links: `/{workspace}/browse/{PROJ-123}/` and `/{workspace}/projects/{projectId}/issues/{workItemId}`.
+
+```json
+{
+    "modules": ["/modules/plane-previews/index.js"],
+    "io.element.element-web-modules.plane-previews": {
+        "instances": ["https://plane.example.com"],
+        "auth": { "pat": true }
+    }
+}
+```

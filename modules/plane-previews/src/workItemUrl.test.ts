@@ -1,0 +1,94 @@
+/*
+Copyright 2026 Vates
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+import { describe, expect, it } from "vitest";
+
+import { buildWorkItemUrlRegex, parseWorkItemUrl } from "./workItemUrl";
+
+const INSTANCES = ["https://plane.example.com", "http://plane.vm.test"];
+const PROJECT_ID = "072f4ec9-6f59-4fe9-83dd-bafb7986ffa6";
+const WORK_ITEM_ID = "d2641062-7b7a-4409-93ec-faa4588407f1";
+
+const WORK_ITEM_LINKS = [
+    "https://plane.example.com/acme/browse/TEST-3/",
+    "https://plane.example.com/acme/browse/TEST-3",
+    "https://plane.example.com/acme/browse/test-3/?tab=activity",
+    "https://plane.example.com/acme/browse/TEST-3/#comment",
+    "http://plane.vm.test/test/browse/TEST-3/",
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/${WORK_ITEM_ID}`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/${WORK_ITEM_ID}/`,
+];
+
+const OTHER_LINKS = [
+    // Another site, or a look-alike host.
+    "https://example.com/acme/browse/TEST-3/",
+    "https://plane.example.com.evil.test/acme/browse/TEST-3/",
+    "https://evil.test/https://plane.example.com/acme/browse/TEST-3/",
+    // Same host, other scheme or port.
+    "http://plane.example.com/acme/browse/TEST-3/",
+    "https://plane.example.com:8443/acme/browse/TEST-3/",
+    // Other Plane pages.
+    "https://plane.example.com/",
+    "https://plane.example.com/acme/",
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/`,
+    "https://plane.example.com/acme/browse/TEST/",
+    "https://plane.example.com/acme/browse/TEST-3/extra/",
+    `https://plane.example.com/acme/projects/not-a-uuid/issues/${WORK_ITEM_ID}`,
+    "not a url",
+];
+
+describe("parseWorkItemUrl", () => {
+    it("reads a browse link and upper-cases the identifier", () => {
+        expect(parseWorkItemUrl("https://plane.example.com/acme/browse/test-3/?tab=activity", INSTANCES)).toEqual({
+            kind: "identifier",
+            instance: "https://plane.example.com",
+            workspace: "acme",
+            identifier: "TEST-3",
+        });
+    });
+
+    it("reads a project/issue link", () => {
+        expect(
+            parseWorkItemUrl(
+                `https://plane.example.com/acme/projects/${PROJECT_ID.toUpperCase()}/issues/${WORK_ITEM_ID}/`,
+                INSTANCES,
+            ),
+        ).toEqual({
+            kind: "ids",
+            instance: "https://plane.example.com",
+            workspace: "acme",
+            projectId: PROJECT_ID,
+            workItemId: WORK_ITEM_ID,
+        });
+    });
+
+    it.each(WORK_ITEM_LINKS)("finds a work item in %s", (link) => {
+        expect(parseWorkItemUrl(link, INSTANCES)).not.toBeNull();
+    });
+
+    it.each(OTHER_LINKS)("ignores %s", (link) => {
+        expect(parseWorkItemUrl(link, INSTANCES)).toBeNull();
+    });
+});
+
+// The regex decides which links the module handles at all, so it must agree with the parser.
+describe("buildWorkItemUrlRegex", () => {
+    const regex = buildWorkItemUrlRegex(INSTANCES);
+
+    it.each(WORK_ITEM_LINKS)("matches %s", (link) => {
+        expect(regex.test(link)).toBe(true);
+    });
+
+    it.each(OTHER_LINKS)("does not match %s", (link) => {
+        expect(regex.test(link)).toBe(false);
+    });
+
+    it("escapes regex characters in the origins", () => {
+        const dotRegex = buildWorkItemUrlRegex(["https://plane.example.com"]);
+        expect(dotRegex.test("https://planeXexample.com/a/browse/A-1/")).toBe(false);
+    });
+});

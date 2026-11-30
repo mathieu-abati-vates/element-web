@@ -1,0 +1,28 @@
+{
+    "en": {
+        "assigned_to": "Assigned to %(names)s",
+        "priority_high": "High priority",
+        "priority_low": "Low priority",
+        "priority_medium": "Medium priority",
+        "priority_urgent": "Urgent priority",
+        "state_group_backlog": "Backlog",
+        "state_group_cancelled": "Cancelled",
+        "state_group_completed": "Done",
+        "state_group_started": "In progress",
+        "state_group_triage": "Triage",
+        "state_group_unstarted": "Todo"
+    },
+    "fr": {
+        "assigned_to": "Assigné à %(names)s",
+        "priority_high": "Priorité haute",
+        "priority_low": "Priorité basse",
+        "priority_medium": "Priorité moyenne",
+        "priority_urgent": "Priorité urgente",
+        "state_group_backlog": "Backlog",
+        "state_group_cancelled": "Annulé",
+        "state_group_completed": "Terminé",
+        "state_group_started": "En cours",
+        "state_group_triage": "Triage",
+        "state_group_unstarted": "À faire"
+    }
+}

@@ -4,7 +4,7 @@ Authenticated previews of links to [Plane](https://plane.so) work items in Eleme
 Each viewer's client fetches the work item with that viewer's own Plane credentials; the sent event only carries the
 URL.
 
-Work in progress: the module recognises work item links but does not fetch them from Plane yet.
+Work in progress: users cannot connect their Plane account yet, so work item links keep their usual preview.
 
 ## Configuration
 

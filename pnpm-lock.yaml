@@ -1117,6 +1117,9 @@ importers:
       '@types/node':
         specifier: 25.9.3
         version: 25.9.3
+      matrix-web-i18n:
+        specifier: 'catalog:'
+        version: 3.6.0(supports-color@10.2.2)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

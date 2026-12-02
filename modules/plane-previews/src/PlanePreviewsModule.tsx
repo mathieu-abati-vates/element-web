@@ -12,8 +12,8 @@ import { PlaneApiClient } from "./PlaneApiClient";
 import type { PlaneCredentialProvider } from "./PlaneCredentialProvider";
 import { PlaneLinkMessage } from "./PlaneLinkMessage";
 import { PlaneTokenDialog, type PlaneTokenDialogProps } from "./PlaneTokenDialog";
-import { WorkItemPreviews } from "./WorkItemPreviews";
-import { buildWorkItemInstanceFinder, buildWorkItemUrlRegex, parseWorkItemUrl } from "./workItemUrl";
+import { PlanePreviews } from "./PlanePreviews";
+import { buildPlaneInstanceFinder, buildPlaneLinkRegex, parsePlaneLink } from "./planeLinks";
 import { name as ModuleName } from "../package.json";
 import Translations from "./translations.json";
 
@@ -32,7 +32,7 @@ export default class PlanePreviewsModule implements Module {
     public static readonly moduleApiVersion = "^2.6.0";
 
     private config?: PlanePreviewsConfig;
-    private previews?: WorkItemPreviews;
+    private previews?: PlanePreviews;
 
     public constructor(private readonly api: ModuleApi) {}
 
@@ -59,14 +59,14 @@ export default class PlanePreviewsModule implements Module {
 
         const tokens = config.pat ? new PersonalTokens(this.api.settings) : undefined;
         const client = new PlaneApiClient(tokens ?? noCredentials);
-        const previews = new WorkItemPreviews(
+        const previews = new PlanePreviews(
             client,
             (key, variables) => i18n.translate(key, variables),
             isDesktop(),
             (instance) => void tokens?.checkRefusal(instance, (token) => client.getApiTokenUser(instance, token)),
         );
         this.previews = previews;
-        this.api.urlPreviews.registerPreviewHandler(buildWorkItemUrlRegex(config.instances), this.preview);
+        this.api.urlPreviews.registerPreviewHandler(buildPlaneLinkRegex(config.instances), this.preview);
 
         if (tokens) {
             tokens.changes.watch(() => previews.clear());
@@ -75,12 +75,12 @@ export default class PlanePreviewsModule implements Module {
     }
 
     /**
-     * Preview handler for work item links. Returning null lets Element fall back to its usual preview.
+     * Preview handler for Plane links. Returning null lets Element fall back to its usual preview.
      */
     private readonly preview: UrlPreviewHandler = async (url) => {
-        const workItem = this.config && parseWorkItemUrl(url, this.config.instances);
-        if (!workItem || !this.previews) return null;
-        return await this.previews.getPreview(url, workItem);
+        const planeLink = this.config && parsePlaneLink(url, this.config.instances);
+        if (!planeLink || !this.previews) return null;
+        return await this.previews.getPreview(url, planeLink);
     };
 
     /**
@@ -94,7 +94,7 @@ export default class PlanePreviewsModule implements Module {
         client: PlaneApiClient,
         i18n: I18nApi,
     ): void {
-        const findInstances = buildWorkItemInstanceFinder(config.instances);
+        const findInstances = buildPlaneInstanceFinder(config.instances);
         const linkedInstances = (event: MatrixEvent): string[] =>
             event.type === "m.room.message" ? findInstances(messageText(event.content)) : [];
 

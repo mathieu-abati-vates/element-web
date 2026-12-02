@@ -17,7 +17,7 @@ import {
     type PlaneWorkItem,
     PlaneWorkItemSchema,
 } from "./planeApiSchemas";
-import type { WorkItemRef } from "./workItemUrl";
+import type { WorkItemRef } from "./planeLinks";
 
 /** How long to wait for Plane before giving up on a request. */
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -53,8 +53,8 @@ export class PlaneApiClient {
         if (!headers) return null;
 
         let base = workspaceUrl(ref.instance, ref.workspace);
-        if (ref.kind === "ids") base += `/projects/${encodeURIComponent(ref.projectId)}`;
-        const id = encodeURIComponent(ref.kind === "identifier" ? ref.identifier : ref.workItemId);
+        if (ref.kind === "workItemIds") base += `/projects/${encodeURIComponent(ref.projectId)}`;
+        const id = encodeURIComponent(ref.kind === "workItem" ? ref.identifier : ref.workItemId);
         const get = (collection: WorkItemCollection): Promise<PlaneWorkItem> =>
             this.get(ref.instance, `${base}/${collection}/${id}/?expand=state,assignees`, headers, PlaneWorkItemSchema);
 

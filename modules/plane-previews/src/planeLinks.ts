@@ -10,7 +10,7 @@ Please see LICENSE in the repository root for full details.
  * showing the work item in its side view (`?workItem=PROJ-123`).
  */
 export interface WorkItemByIdentifier {
-    kind: "identifier";
+    kind: "workItem";
     /** Origin of the Plane instance. */
     instance: string;
     /** Workspace slug. */
@@ -19,9 +19,9 @@ export interface WorkItemByIdentifier {
     identifier: string;
 }
 
-/** A work item referenced by ids, from an older `/{workspace}/projects/{projectId}/issues/{issueId}` link. */
+/** A work item referenced by ids, from an older `/{workspace}/projects/{projectId}/issues/{workItemId}` link. */
 export interface WorkItemByIds {
-    kind: "ids";
+    kind: "workItemIds";
     /** Origin of the Plane instance. */
     instance: string;
     /** Workspace slug. */
@@ -35,6 +35,9 @@ export interface WorkItemByIds {
 /** A Plane work item found in a link. */
 export type WorkItemRef = WorkItemByIdentifier | WorkItemByIds;
 
+/** A Plane object found in a link, which the module can preview. */
+export type PlaneLink = WorkItemRef;
+
 const WORKSPACE = "[A-Za-z0-9_-]+";
 const IDENTIFIER = "[A-Za-z0-9]+-[0-9]+";
 const UUID = "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}";
@@ -43,55 +46,64 @@ const WORKSPACE_RE = new RegExp(`^${WORKSPACE}$`);
 const IDENTIFIER_RE = new RegExp(`^${IDENTIFIER}$`);
 const UUID_RE = new RegExp(`^${UUID}$`);
 
+/**
+ * Paths, after the workspace, of the pages the module previews. A link to one of them may end with a slash, a
+ * query or a hash; a longer path is another page.
+ */
+const PAGE_PATHS = [`browse/${IDENTIFIER}`, `projects/${UUID}/issues/${UUID}`];
+
+/** Where text may follow a link: a space, a quote, a bracket or a punctuation mark. */
+const AFTER_LINK = `[\\s"'<>()[\\].,;:!]`;
+
 function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 }
 
 /**
- * Build the regex given to the URL preview API. It only matches work item links on the configured
- * instances, so links to anything else (other Plane pages, other sites) keep their usual preview.
+ * Build the regex given to the URL preview API. It only matches the links the module previews, on the
+ * configured instances, so links to anything else (other Plane pages, other sites) keep their usual preview.
  * @param instances - origins from the module configuration.
  */
-export function buildWorkItemUrlRegex(instances: string[]): RegExp {
+export function buildPlaneLinkRegex(instances: string[]): RegExp {
     const origins = instances.map(escapeRegExp).join("|");
-    const workItemPage = `(?:browse/${IDENTIFIER}|projects/${UUID}/issues/${UUID})/?(?:[?#].*)?`;
+    const page = `(?:${PAGE_PATHS.join("|")})/?(?:[?#].*)?`;
     const sideView = `[^?#]+\\?(?:[^#]*&)?workItem=${IDENTIFIER}(?:[&#].*)?`;
-    return new RegExp(`^(?:${origins})/${WORKSPACE}/(?:${workItemPage}|${sideView})$`, "i");
+    return new RegExp(`^(?:${origins})/${WORKSPACE}/(?:${page}|${sideView})$`, "i");
 }
 
 /**
- * Build a function that finds the instances whose work items a text links to, e.g. a message body.
- * Each link found is checked with {@link parseWorkItemUrl}, so it agrees with the preview handler.
+ * Build a function that finds the instances a text links to, e.g. a message body, counting only the links the
+ * module previews. Each link found is checked with {@link parsePlaneLink}, so it agrees with the preview handler.
  * @param instances - origins from the module configuration.
  * @returns a function giving the origins of the linked instances, without duplicates.
  */
-export function buildWorkItemInstanceFinder(instances: string[]): (text: string) => string[] {
+export function buildPlaneInstanceFinder(instances: string[]): (text: string) => string[] {
     const origins = instances.map(escapeRegExp).join("|");
-    // A link starts after a space, quote or bracket (not inside another URL), and ends after the work item,
-    // maybe with a slash, a query or a hash: a longer path is another page. A side view link ends after the
-    // `workItem` parameter, maybe with more parameters or a hash.
+    // A link starts after a space, quote or bracket (not inside another URL). A page link ends after its path,
+    // maybe followed by a slash, a query or a hash. A side view link ends after the `workItem` parameter, maybe
+    // followed by more parameters or a hash.
     const start = `(?<![\\w/.:@%+-])`;
-    const workItemPage = `(?:browse/${IDENTIFIER}|projects/${UUID}/issues/${UUID})(?=/?(?:[\\s?#"'<>()[\\].,;:!]|$))`;
-    const sideView = `[^\\s?#"'<>]+\\?(?:[^\\s#"'<>]*&)?workItem=${IDENTIFIER}(?=[\\s&#"'<>()[\\].,;:!]|$)`;
-    const pattern = `${start}(?:${origins})/${WORKSPACE}/(?:${workItemPage}|${sideView})`;
+    const page = `(?:${PAGE_PATHS.join("|")})(?=/?(?:[?#]|${AFTER_LINK}|$))`;
+    const sideView = `[^\\s?#"'<>]+\\?(?:[^\\s#"'<>]*&)?workItem=${IDENTIFIER}(?=[&#]|${AFTER_LINK}|$)`;
+    const pattern = `${start}(?:${origins})/${WORKSPACE}/(?:${page}|${sideView})`;
     return (text) => {
         const found = new Set<string>();
         for (const [link] of text.matchAll(new RegExp(pattern, "gi"))) {
-            const workItem = parseWorkItemUrl(link, instances);
-            if (workItem) found.add(workItem.instance);
+            const planeLink = parsePlaneLink(link, instances);
+            if (planeLink) found.add(planeLink.instance);
         }
         return [...found];
     };
 }
 
 /**
- * Find the work item a link points to.
+ * Find the Plane object a link points to.
  * @param link - the URL found in a message.
  * @param instances - origins from the module configuration. Links to any other origin are ignored, so
  *   credentials are only ever used against a configured instance.
- * @returns the work item, or null if the link is not a work item link on a configured instance.
+ * @returns the object, or null if the link is not one the module previews on a configured instance.
  */
-export function parseWorkItemUrl(link: string, instances: string[]): WorkItemRef | null {
+export function parsePlaneLink(link: string, instances: string[]): PlaneLink | null {
     let url: URL;
     try {
         url = new URL(link);
@@ -105,7 +117,7 @@ export function parseWorkItemUrl(link: string, instances: string[]): WorkItemRef
     if (!workspace || !WORKSPACE_RE.test(workspace)) return null;
 
     if (segments.length === 3 && segments[1] === "browse" && IDENTIFIER_RE.test(segments[2])) {
-        return { kind: "identifier", instance: url.origin, workspace, identifier: segments[2].toUpperCase() };
+        return { kind: "workItem", instance: url.origin, workspace, identifier: segments[2].toUpperCase() };
     }
 
     if (
@@ -116,7 +128,7 @@ export function parseWorkItemUrl(link: string, instances: string[]): WorkItemRef
         UUID_RE.test(segments[4])
     ) {
         return {
-            kind: "ids",
+            kind: "workItemIds",
             instance: url.origin,
             workspace,
             projectId: segments[2].toLowerCase(),
@@ -127,7 +139,7 @@ export function parseWorkItemUrl(link: string, instances: string[]): WorkItemRef
     // Any page of the workspace can show a work item in its side view.
     const sideViewItem = url.searchParams.get("workItem");
     if (segments.length >= 2 && sideViewItem && IDENTIFIER_RE.test(sideViewItem)) {
-        return { kind: "identifier", instance: url.origin, workspace, identifier: sideViewItem.toUpperCase() };
+        return { kind: "workItem", instance: url.origin, workspace, identifier: sideViewItem.toUpperCase() };
     }
 
     return null;

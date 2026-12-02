@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 
 import { PlaneApiClient } from "./PlaneApiClient";
 import { PlaneApiError } from "./PlaneApiError";
-import type { WorkItemByIdentifier, WorkItemByIds } from "./workItemUrl";
+import type { WorkItemByIdentifier, WorkItemByIds } from "./planeLinks";
 
 const INSTANCE = "https://plane.example.com";
 const API = `${INSTANCE}/api/v1/workspaces/acme`;
@@ -17,13 +17,13 @@ const PROJECT_ID = "072f4ec9-6f59-4fe9-83dd-bafb7986ffa6";
 const WORK_ITEM_ID = "d2641062-7b7a-4409-93ec-faa4588407f1";
 
 const BY_IDENTIFIER: WorkItemByIdentifier = {
-    kind: "identifier",
+    kind: "workItem",
     instance: INSTANCE,
     workspace: "acme",
     identifier: "TEST-3",
 };
 const BY_IDS: WorkItemByIds = {
-    kind: "ids",
+    kind: "workItemIds",
     instance: INSTANCE,
     workspace: "acme",
     projectId: PROJECT_ID,

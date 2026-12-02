@@ -10,13 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlaneApiClient } from "./PlaneApiClient";
 import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneProject, PlaneWorkItem } from "./planeApiSchemas";
-import { WorkItemPreviews } from "./WorkItemPreviews";
-import type { WorkItemByIdentifier } from "./workItemUrl";
+import { PlanePreviews } from "./PlanePreviews";
+import type { WorkItemByIdentifier } from "./planeLinks";
 
 const INSTANCE = "https://plane.example.com";
 const LINK = `${INSTANCE}/acme/browse/TEST-3/`;
 const ref = (identifier: string): WorkItemByIdentifier => ({
-    kind: "identifier",
+    kind: "workItem",
     instance: INSTANCE,
     workspace: "acme",
     identifier,
@@ -30,20 +30,20 @@ const workItem = (sequenceId: number): PlaneWorkItem => ({
     project: "p",
 });
 
-describe("WorkItemPreviews", () => {
+describe("PlanePreviews", () => {
     const client = {
         getWorkItem: vi.fn<PlaneApiClient["getWorkItem"]>(),
         getProject: vi.fn<PlaneApiClient["getProject"]>(),
     };
     const onCredentialRefused = vi.fn<(instance: string) => void>();
-    let previews: WorkItemPreviews;
+    let previews: PlanePreviews;
 
     beforeEach(() => {
         client.getWorkItem.mockImplementation(async (r) =>
             workItem(Number((r as WorkItemByIdentifier).identifier.split("-")[1])),
         );
         client.getProject.mockResolvedValue(PROJECT);
-        previews = new WorkItemPreviews(client as unknown as PlaneApiClient, (key) => key, false, onCredentialRefused);
+        previews = new PlanePreviews(client as unknown as PlaneApiClient, (key) => key, false, onCredentialRefused);
     });
 
     afterEach(() => {

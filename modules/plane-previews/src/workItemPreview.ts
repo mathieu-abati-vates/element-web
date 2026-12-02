@@ -5,18 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import type { StringVariables, UrlPreviewHandler } from "@element-hq/element-web-module-api";
-
 import type { PlaneMember, PlaneProject, PlaneWorkItem } from "./planeApiSchemas";
-
-/** A URL preview, as returned by a preview handler. The module API does not export the type itself. */
-export type UrlPreview = NonNullable<Awaited<ReturnType<UrlPreviewHandler>>>;
-
-/** Translates one of the module's keys. */
-export type Translate = (key: string, variables?: StringVariables) => string;
-
-/** Longest work item description shown when there is nothing else to show. */
-const DESCRIPTION_MAX_LENGTH = 200;
+import { excerpt, type Translate, type UrlPreview } from "./urlPreview";
 
 const PRIORITIES = ["urgent", "high", "medium", "low"];
 const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled", "triage"];
@@ -28,7 +18,7 @@ const STATE_GROUPS = ["backlog", "unstarted", "started", "completed", "cancelled
  * @param link - the previewed URL.
  * @param showTooltipOnLink - whether the platform lacks a tooltip on links (see `UrlPreview`).
  */
-export function toUrlPreview(
+export function toWorkItemPreview(
     link: string,
     workItem: PlaneWorkItem,
     project: PlaneProject,
@@ -73,10 +63,4 @@ function summary(workItem: PlaneWorkItem, translate: Translate): string {
 
 function memberName(member: PlaneMember): string {
     return member.display_name || [member.first_name, member.last_name].filter(Boolean).join(" ");
-}
-
-function excerpt(text: string | null | undefined): string | undefined {
-    const flat = text?.replace(/\s+/g, " ").trim();
-    if (!flat) return undefined;
-    return flat.length > DESCRIPTION_MAX_LENGTH ? `${flat.slice(0, DESCRIPTION_MAX_LENGTH - 1).trimEnd()}…` : flat;
 }

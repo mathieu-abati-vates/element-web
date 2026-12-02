@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { describe, expect, it } from "vitest";
 
-import { buildWorkItemInstanceFinder, buildWorkItemUrlRegex, parseWorkItemUrl } from "./workItemUrl";
+import { buildPlaneInstanceFinder, buildPlaneLinkRegex, parsePlaneLink } from "./planeLinks";
 
 const INSTANCES = ["https://plane.example.com", "http://plane.vm.test"];
 const PROJECT_ID = "072f4ec9-6f59-4fe9-83dd-bafb7986ffa6";
@@ -50,10 +50,10 @@ const OTHER_LINKS = [
     "not a url",
 ];
 
-describe("parseWorkItemUrl", () => {
+describe("parsePlaneLink", () => {
     it("reads a browse link and upper-cases the identifier", () => {
-        expect(parseWorkItemUrl("https://plane.example.com/acme/browse/test-3/?tab=activity", INSTANCES)).toEqual({
-            kind: "identifier",
+        expect(parsePlaneLink("https://plane.example.com/acme/browse/test-3/?tab=activity", INSTANCES)).toEqual({
+            kind: "workItem",
             instance: "https://plane.example.com",
             workspace: "acme",
             identifier: "TEST-3",
@@ -62,12 +62,12 @@ describe("parseWorkItemUrl", () => {
 
     it("reads a project/issue link", () => {
         expect(
-            parseWorkItemUrl(
+            parsePlaneLink(
                 `https://plane.example.com/acme/projects/${PROJECT_ID.toUpperCase()}/issues/${WORK_ITEM_ID}/`,
                 INSTANCES,
             ),
         ).toEqual({
-            kind: "ids",
+            kind: "workItemIds",
             instance: "https://plane.example.com",
             workspace: "acme",
             projectId: PROJECT_ID,
@@ -77,9 +77,9 @@ describe("parseWorkItemUrl", () => {
 
     it("reads the work item shown in the side view of a page", () => {
         expect(
-            parseWorkItemUrl(`http://plane.vm.test/test/projects/${PROJECT_ID}/issues/?workItem=test-7`, INSTANCES),
+            parsePlaneLink(`http://plane.vm.test/test/projects/${PROJECT_ID}/issues/?workItem=test-7`, INSTANCES),
         ).toEqual({
-            kind: "identifier",
+            kind: "workItem",
             instance: "http://plane.vm.test",
             workspace: "test",
             identifier: "TEST-7",
@@ -87,17 +87,17 @@ describe("parseWorkItemUrl", () => {
     });
 
     it.each(WORK_ITEM_LINKS)("finds a work item in %s", (link) => {
-        expect(parseWorkItemUrl(link, INSTANCES)).not.toBeNull();
+        expect(parsePlaneLink(link, INSTANCES)).not.toBeNull();
     });
 
     it.each(OTHER_LINKS)("ignores %s", (link) => {
-        expect(parseWorkItemUrl(link, INSTANCES)).toBeNull();
+        expect(parsePlaneLink(link, INSTANCES)).toBeNull();
     });
 });
 
 // The regex decides which links the module handles at all, so it must agree with the parser.
-describe("buildWorkItemUrlRegex", () => {
-    const regex = buildWorkItemUrlRegex(INSTANCES);
+describe("buildPlaneLinkRegex", () => {
+    const regex = buildPlaneLinkRegex(INSTANCES);
 
     it.each(WORK_ITEM_LINKS)("matches %s", (link) => {
         expect(regex.test(link)).toBe(true);
@@ -108,13 +108,13 @@ describe("buildWorkItemUrlRegex", () => {
     });
 
     it("escapes regex characters in the origins", () => {
-        const dotRegex = buildWorkItemUrlRegex(["https://plane.example.com"]);
+        const dotRegex = buildPlaneLinkRegex(["https://plane.example.com"]);
         expect(dotRegex.test("https://planeXexample.com/a/browse/A-1/")).toBe(false);
     });
 });
 
-describe("buildWorkItemInstanceFinder", () => {
-    const findInstances = buildWorkItemInstanceFinder(INSTANCES);
+describe("buildPlaneInstanceFinder", () => {
+    const findInstances = buildPlaneInstanceFinder(INSTANCES);
 
     it.each(WORK_ITEM_LINKS)("finds the instance of %s in a text", (link) => {
         expect(findInstances(`See (${link}) please`)).toEqual([new URL(link).origin]);

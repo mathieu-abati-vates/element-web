@@ -8,7 +8,8 @@ Please see LICENSE in the repository root for full details.
 import { describe, expect, it } from "vitest";
 
 import type { PlaneProject, PlaneWorkItem } from "./planeApiSchemas";
-import { toUrlPreview, type Translate } from "./workItemPreview";
+import type { Translate } from "./urlPreview";
+import { toWorkItemPreview } from "./workItemPreview";
 
 const LINK = "https://plane.example.com/acme/browse/TEST-3/";
 const PROJECT: PlaneProject = { id: "p", name: "Test project", identifier: "TEST" };
@@ -27,9 +28,9 @@ const WORK_ITEM: PlaneWorkItem = {
 const translate: Translate = (key, variables) => (variables ? `${key}(${variables.names})` : key);
 
 const preview = (workItem: Partial<PlaneWorkItem>) =>
-    toUrlPreview(LINK, { ...WORK_ITEM, ...workItem }, PROJECT, translate, false);
+    toWorkItemPreview(LINK, { ...WORK_ITEM, ...workItem }, PROJECT, translate, false);
 
-describe("toUrlPreview", () => {
+describe("toWorkItemPreview", () => {
     it("asks to bundle only the URL and carries no image or extra bundle content", () => {
         expect(preview({})).toEqual({
             link: LINK,
@@ -42,7 +43,7 @@ describe("toUrlPreview", () => {
     });
 
     it("passes the tooltip setting through", () => {
-        expect(toUrlPreview(LINK, WORK_ITEM, PROJECT, translate, true).showTooltipOnLink).toBe(true);
+        expect(toWorkItemPreview(LINK, WORK_ITEM, PROJECT, translate, true).showTooltipOnLink).toBe(true);
     });
 
     it("summarises the expanded state, the priority and the assignees", () => {

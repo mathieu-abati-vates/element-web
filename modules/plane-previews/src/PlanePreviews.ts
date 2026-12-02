@@ -8,9 +8,10 @@ Please see LICENSE in the repository root for full details.
 import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneApiClient } from "./PlaneApiClient";
 import type { PlaneProject } from "./planeApiSchemas";
+import type { PlaneLink, WorkItemRef } from "./planeLinks";
 import { TtlCache } from "./TtlCache";
-import { toUrlPreview, type Translate, type UrlPreview } from "./workItemPreview";
-import type { WorkItemRef } from "./workItemUrl";
+import type { Translate, UrlPreview } from "./urlPreview";
+import { toWorkItemPreview } from "./workItemPreview";
 
 /** What came of loading a preview: it decides how long the result is kept. */
 type Outcome = "found" | "denied" | "unavailable";
@@ -23,7 +24,7 @@ interface LoadedPreview {
 /**
  * How long each outcome is kept. Element only asks again for a preview when it renders the event again (e.g.
  * when the user comes back to the room), so a longer time costs little freshness and saves requests to Plane.
- * - found: the work item preview.
+ * - found: the preview.
  * - denied: Plane refused the user; access rarely changes.
  * - unavailable: no credential, Plane unreachable or rate limited; worth trying again soon.
  */
@@ -37,18 +38,18 @@ const PROJECT_TTL_MS = 10 * 60_000;
 const MAX_CACHED = 500;
 
 /**
- * Builds work item previews, with a cache.
+ * Builds previews of Plane links, with a cache.
  * The cache is needed: Element does not cache module previews, and asks for them again each time an event
  * showing the link is rendered.
  */
-export class WorkItemPreviews {
+export class PlanePreviews {
     private readonly previews = new TtlCache<LoadedPreview>(({ outcome }) => PREVIEW_TTL_MS[outcome], MAX_CACHED);
     private readonly projects = new TtlCache<PlaneProject | null>(PROJECT_TTL_MS, MAX_CACHED);
 
     /**
      * @param showTooltipOnLink - whether the platform lacks a tooltip on links (see `UrlPreview`).
      * @param onCredentialRefused - called with the instance when Plane answers 401 or 403, which may mean that
-     *   the user's credential is no longer valid, or only that the user cannot see the work item.
+     *   the user's credential is no longer valid, or only that the user cannot see the object.
      */
     public constructor(
         private readonly client: PlaneApiClient,
@@ -58,13 +59,13 @@ export class WorkItemPreviews {
     ) {}
 
     /**
-     * Get the preview of a work item.
-     * @param link - the previewed URL; links that differ only by query or hash share one cached preview.
-     * @returns the preview, or null when the user cannot see the work item or Plane cannot be reached, so that
+     * Get the preview of a Plane link.
+     * @param link - the previewed URL; links to the same object share one cached preview.
+     * @returns the preview, or null when the user cannot see the object or Plane cannot be reached, so that
      *   Element falls back to its usual preview.
      */
-    public async getPreview(link: string, ref: WorkItemRef): Promise<UrlPreview | null> {
-        const { preview } = await this.previews.get(workItemKey(ref), () => this.loadPreview(link, ref));
+    public async getPreview(link: string, ref: PlaneLink): Promise<UrlPreview | null> {
+        const { preview } = await this.previews.get(linkKey(ref), () => this.loadPreview(link, ref));
         return preview && { ...preview, link };
     }
 
@@ -74,41 +75,47 @@ export class WorkItemPreviews {
         this.projects.clear();
     }
 
-    private async loadPreview(link: string, ref: WorkItemRef): Promise<LoadedPreview> {
+    /** Load a preview and sort out what came of it. Building the preview returns null without a credential. */
+    private async loadPreview(link: string, ref: PlaneLink): Promise<LoadedPreview> {
         try {
-            const workItem = await this.client.getWorkItem(ref);
-            if (!workItem) {
+            const preview = await this.buildWorkItemPreview(link, ref);
+            if (!preview) {
                 console.debug(`[PlanePreviews] No Plane credential for ${ref.instance}`);
                 return { preview: null, outcome: "unavailable" };
             }
-
-            const projectKey = `${ref.instance}/${ref.workspace}/${workItem.project}`;
-            const project = await this.projects.get(projectKey, () =>
-                this.client.getProject(ref.instance, ref.workspace, workItem.project),
-            );
-            if (!project) return { preview: null, outcome: "unavailable" };
-
-            return {
-                preview: toUrlPreview(link, workItem, project, this.translate, this.showTooltipOnLink),
-                outcome: "found",
-            };
+            return { preview, outcome: "found" };
         } catch (error) {
             if (error instanceof PlaneApiError && error.isAccessDenied) {
-                console.debug("[PlanePreviews] Plane refused access to the work item", error);
+                console.debug("[PlanePreviews] Plane refused access", error);
                 if (error.status !== 404) this.onCredentialRefused(ref.instance);
                 return { preview: null, outcome: "denied" };
             }
             if (error instanceof PlaneApiError && error.isRateLimited) {
                 console.debug("[PlanePreviews] Plane rate limit reached, waiting", error);
             } else {
-                console.warn("[PlanePreviews] Could not load the work item", error);
+                console.warn("[PlanePreviews] Could not load the Plane preview", error);
             }
             return { preview: null, outcome: "unavailable" };
         }
     }
+
+    private async buildWorkItemPreview(link: string, ref: WorkItemRef): Promise<UrlPreview | null> {
+        const workItem = await this.client.getWorkItem(ref);
+        if (!workItem) return null;
+        const project = await this.getProject(ref.instance, ref.workspace, workItem.project);
+        if (!project) return null;
+        return toWorkItemPreview(link, workItem, project, this.translate, this.showTooltipOnLink);
+    }
+
+    private getProject(instance: string, workspace: string, projectId: string): Promise<PlaneProject | null> {
+        return this.projects.get(`${instance}/${workspace}/${projectId}`, () =>
+            this.client.getProject(instance, workspace, projectId),
+        );
+    }
 }
 
-function workItemKey(ref: WorkItemRef): string {
-    const id = ref.kind === "identifier" ? ref.identifier : `${ref.projectId}/${ref.workItemId}`;
+/** Cache key of a link: links to the same object share it, whatever their query or hash. */
+function linkKey(ref: PlaneLink): string {
+    const id = ref.kind === "workItem" ? ref.identifier : `${ref.projectId}/${ref.workItemId}`;
     return `${ref.instance}/${ref.workspace}/${id}`;
 }

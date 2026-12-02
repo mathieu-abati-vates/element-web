@@ -8,7 +8,8 @@ Please see LICENSE in the repository root for full details.
 import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneApiClient } from "./PlaneApiClient";
 import type { PlaneProject } from "./planeApiSchemas";
-import type { PlaneLink, WorkItemRef } from "./planeLinks";
+import type { PlaneLink, ProjectRef, WorkItemRef } from "./planeLinks";
+import { toProjectPreview } from "./projectPreview";
 import { TtlCache } from "./TtlCache";
 import type { Translate, UrlPreview } from "./urlPreview";
 import { toWorkItemPreview } from "./workItemPreview";
@@ -78,7 +79,10 @@ export class PlanePreviews {
     /** Load a preview and sort out what came of it. Building the preview returns null without a credential. */
     private async loadPreview(link: string, ref: PlaneLink): Promise<LoadedPreview> {
         try {
-            const preview = await this.buildWorkItemPreview(link, ref);
+            const preview =
+                ref.kind === "project"
+                    ? await this.buildProjectPreview(link, ref)
+                    : await this.buildWorkItemPreview(link, ref);
             if (!preview) {
                 console.debug(`[PlanePreviews] No Plane credential for ${ref.instance}`);
                 return { preview: null, outcome: "unavailable" };
@@ -107,6 +111,11 @@ export class PlanePreviews {
         return toWorkItemPreview(link, workItem, project, this.translate, this.showTooltipOnLink);
     }
 
+    private async buildProjectPreview(link: string, ref: ProjectRef): Promise<UrlPreview | null> {
+        const project = await this.getProject(ref.instance, ref.workspace, ref.projectId);
+        return project && toProjectPreview(link, ref.instance, project, this.showTooltipOnLink);
+    }
+
     private getProject(instance: string, workspace: string, projectId: string): Promise<PlaneProject | null> {
         return this.projects.get(`${instance}/${workspace}/${projectId}`, () =>
             this.client.getProject(instance, workspace, projectId),
@@ -116,6 +125,13 @@ export class PlanePreviews {
 
 /** Cache key of a link: links to the same object share it, whatever their query or hash. */
 function linkKey(ref: PlaneLink): string {
-    const id = ref.kind === "workItem" ? ref.identifier : `${ref.projectId}/${ref.workItemId}`;
-    return `${ref.instance}/${ref.workspace}/${id}`;
+    const base = `${ref.kind}:${ref.instance}/${ref.workspace}`;
+    switch (ref.kind) {
+        case "workItem":
+            return `${base}/${ref.identifier}`;
+        case "workItemIds":
+            return `${base}/${ref.projectId}/${ref.workItemId}`;
+        case "project":
+            return `${base}/${ref.projectId}`;
+    }
 }

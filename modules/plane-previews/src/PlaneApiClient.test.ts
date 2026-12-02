@@ -177,6 +177,20 @@ describe("PlaneApiClient", () => {
         expect(requestedUrls()).toEqual([`${API}/projects/${PROJECT_ID}/`]);
     });
 
+    it("accepts a project with its description and cover, or with none", async () => {
+        const project = {
+            ...PROJECT,
+            description: "Welcome",
+            cover_image_url: "https://images.unsplash.com/photo-1?w=870",
+        };
+        fetchMock
+            .mockResolvedValueOnce(json(200, project))
+            .mockResolvedValueOnce(json(200, { ...PROJECT, description: null, cover_image_url: null }));
+
+        await expect(client.getProject(INSTANCE, "acme", PROJECT_ID)).resolves.toEqual(project);
+        await expect(client.getProject(INSTANCE, "acme", PROJECT_ID)).resolves.toMatchObject({ cover_image_url: null });
+    });
+
     it("checks a personal API token with the given token, not the stored credential", async () => {
         const user = { id: "u", display_name: "alice" };
         fetchMock.mockResolvedValue(json(200, user));

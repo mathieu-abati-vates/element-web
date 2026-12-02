@@ -15,7 +15,7 @@ import type { PersonalTokens } from "./PersonalTokens";
 export interface PlaneLinkMessageProps {
     /** The message as Element renders it, with its link previews. */
     original: JSX.Element;
-    /** Origins of the Plane instances whose work items the message links to. */
+    /** Origins of the Plane instances the message links to. */
     instances: string[];
     tokens: PersonalTokens;
     i18n: I18nApi;
@@ -24,7 +24,7 @@ export interface PlaneLinkMessageProps {
 }
 
 /**
- * A message linking to Plane work items: the message itself, then an invitation to connect for each linked
+ * A message with Plane links: the message itself, then an invitation to connect for each linked
  * instance the user has no valid token for. The invitation shows where the user misses the preview.
  */
 export function PlaneLinkMessage({ original, instances, tokens, i18n, onConnect }: PlaneLinkMessageProps): JSX.Element {

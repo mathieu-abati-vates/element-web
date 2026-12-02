@@ -35,8 +35,19 @@ export interface WorkItemByIds {
 /** A Plane work item found in a link. */
 export type WorkItemRef = WorkItemByIdentifier | WorkItemByIds;
 
+/** A project, from a link to its page or to one of its tabs, e.g. `/{workspace}/projects/{projectId}/issues/`. */
+export interface ProjectRef {
+    kind: "project";
+    /** Origin of the Plane instance. */
+    instance: string;
+    /** Workspace slug. */
+    workspace: string;
+    /** Project UUID. */
+    projectId: string;
+}
+
 /** A Plane object found in a link, which the module can preview. */
-export type PlaneLink = WorkItemRef;
+export type PlaneLink = WorkItemRef | ProjectRef;
 
 const WORKSPACE = "[A-Za-z0-9_-]+";
 const IDENTIFIER = "[A-Za-z0-9]+-[0-9]+";
@@ -46,11 +57,18 @@ const WORKSPACE_RE = new RegExp(`^${WORKSPACE}$`);
 const IDENTIFIER_RE = new RegExp(`^${IDENTIFIER}$`);
 const UUID_RE = new RegExp(`^${UUID}$`);
 
+/** Tabs of a project page. A link to one of them previews the project. */
+const PROJECT_TABS = ["issues", "cycles", "modules", "views", "pages", "intake", "overview"];
+
 /**
  * Paths, after the workspace, of the pages the module previews. A link to one of them may end with a slash, a
  * query or a hash; a longer path is another page.
  */
-const PAGE_PATHS = [`browse/${IDENTIFIER}`, `projects/${UUID}/issues/${UUID}`];
+const PAGE_PATHS = [
+    `browse/${IDENTIFIER}`,
+    `projects/${UUID}/issues/${UUID}`,
+    `projects/${UUID}(?:/(?:${PROJECT_TABS.join("|")}))?`,
+];
 
 /** Where text may follow a link: a space, a quote, a bracket or a punctuation mark. */
 const AFTER_LINK = `[\\s"'<>()[\\].,;:!]`;
@@ -136,10 +154,18 @@ export function parsePlaneLink(link: string, instances: string[]): PlaneLink | n
         };
     }
 
-    // Any page of the workspace can show a work item in its side view.
+    // Any page of the workspace can show a work item in its side view, which is what the link shares.
     const sideViewItem = url.searchParams.get("workItem");
     if (segments.length >= 2 && sideViewItem && IDENTIFIER_RE.test(sideViewItem)) {
         return { kind: "workItem", instance: url.origin, workspace, identifier: sideViewItem.toUpperCase() };
+    }
+
+    if (
+        (segments.length === 3 || (segments.length === 4 && PROJECT_TABS.includes(segments[3]))) &&
+        segments[1] === "projects" &&
+        UUID_RE.test(segments[2])
+    ) {
+        return { kind: "project", instance: url.origin, workspace, projectId: segments[2].toLowerCase() };
     }
 
     return null;

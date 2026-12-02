@@ -1,10 +1,10 @@
 # @element-hq/element-web-module-plane-previews
 
-Authenticated previews of links to [Plane](https://plane.so) work items in Element Web and Element Desktop.
-Each viewer's client fetches the work item with that viewer's own Plane credentials; the sent event only carries the
-URL.
+Authenticated previews of links to [Plane](https://plane.so) work items and projects in Element Web and Element
+Desktop. Each viewer's client fetches the work item or project with that viewer's own Plane credentials; the sent event
+only carries the URL.
 
-Users connect from the invitation shown under messages that link to work items: they paste a Plane personal access
+Users connect from the invitation shown under messages with such links: they paste a Plane personal access
 token, which the module checks with Plane and keeps on the device only. When Plane later refuses the token (expired
 or revoked), the invitation comes back to reconnect.
 
@@ -23,8 +23,12 @@ Under the configuration key `io.element.element-web-modules.plane-previews`:
 | `auth.oauth.token_exchange_url` | string   | Endpoint holding the client secret, which talks to Plane.   |
 | `auth.oauth.scope`              | string   | Space-separated OAuth scopes. Default `read`.               |
 
-Recognised links: `/{workspace}/browse/{PROJ-123}/`, `/{workspace}/projects/{projectId}/issues/{workItemId}`, and any
-workspace page showing a work item in its side view (`?workItem={PROJ-123}`).
+Recognised links:
+
+- work items: `/{workspace}/browse/{PROJ-123}/`, `/{workspace}/projects/{projectId}/issues/{workItemId}`, and any
+  workspace page showing a work item in its side view (`?workItem={PROJ-123}`);
+- projects: `/{workspace}/projects/{projectId}/` and its tabs (`issues/`, `cycles/`, `modules/`, `views/`, `pages/`,
+  `intake/`, `overview/`). The preview shows the project's name, description and cover image.
 
 ```json
 {

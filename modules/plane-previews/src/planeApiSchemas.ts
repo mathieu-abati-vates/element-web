@@ -47,6 +47,10 @@ export const PlaneProjectSchema = z.looseObject({
     name: z.string(),
     /** Prefix of the work item identifiers, e.g. `PROJ` in `PROJ-123`. */
     identifier: z.string(),
+    /** Plain text description. */
+    description: OptionalString,
+    /** The project's cover image, from Plane's gallery or uploaded. */
+    cover_image_url: OptionalString,
 });
 
 /** The user a credential belongs to, from `/users/me/`. */

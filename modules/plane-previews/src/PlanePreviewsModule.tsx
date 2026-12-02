@@ -23,8 +23,8 @@ type ModuleApi = Pick<Api, "config" | "urlPreviews" | "i18n" | "settings" | "cus
 const noCredentials: PlaneCredentialProvider = { getAuthHeaders: async () => null };
 
 /**
- * Module that shows authenticated previews of links to Plane work items: each viewer's client fetches
- * the work item with that viewer's own Plane credentials.
+ * Module that shows authenticated previews of links to Plane work items and projects: each viewer's client
+ * fetches them with that viewer's own Plane credentials.
  */
 export default class PlanePreviewsModule implements Module {
     // Also needs the settings API of the next module API release (registerSettings, setValue,
@@ -84,7 +84,7 @@ export default class PlanePreviewsModule implements Module {
     };
 
     /**
-     * Show an invitation to connect under messages that link to work items, for each linked instance the user
+     * Show an invitation to connect under messages with Plane links, for each linked instance the user
      * has no valid token for. The module API offers no way to add a settings tab, and this is where the user
      * misses the preview.
      */
@@ -106,8 +106,8 @@ export default class PlanePreviewsModule implements Module {
             );
         };
 
-        // The first renderer whose filter matches an event renders it, so match only messages with work item
-        // links, and always render the original message.
+        // The first renderer whose filter matches an event renders it, so match only messages with Plane links,
+        // and always render the original message.
         this.api.customComponents.registerMessageRenderer(
             (event) => linkedInstances(event).length > 0,
             (props, originalComponent) => (

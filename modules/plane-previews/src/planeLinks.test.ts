@@ -28,6 +28,21 @@ const WORK_ITEM_LINKS = [
     `https://plane.example.com/acme/projects/${PROJECT_ID}/cycles/${CYCLE_ID}/?workItem=test-7#activity`,
 ];
 
+const PROJECT_LINKS = [
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}`,
+    `http://plane.vm.test/test/projects/${PROJECT_ID}/issues/`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?layout=list`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/cycles/`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/pages/#top`,
+    // The side view parameter does not name a work item: the link is the project's work items page.
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?workItem=TEST`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?workItem=TEST-7x`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?peek=TEST-7`,
+];
+
+const PLANE_LINKS = [...WORK_ITEM_LINKS, ...PROJECT_LINKS];
+
 const OTHER_LINKS = [
     // Another site, or a look-alike host.
     "https://example.com/acme/browse/TEST-3/",
@@ -39,13 +54,13 @@ const OTHER_LINKS = [
     // Other Plane pages.
     "https://plane.example.com/",
     "https://plane.example.com/acme/",
-    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/`,
     "https://plane.example.com/acme/browse/TEST/",
     "https://plane.example.com/acme/browse/TEST-3/extra/",
     `https://plane.example.com/acme/projects/not-a-uuid/issues/${WORK_ITEM_ID}`,
-    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?workItem=TEST`,
-    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?workItem=TEST-7x`,
-    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?peek=TEST-7`,
+    `https://plane.example.com/acme/projects/not-a-uuid/`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/settings/`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/extra/`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/cycles/${CYCLE_ID}/`,
     "https://plane.example.com/acme/?workItem=TEST-7",
     "not a url",
 ];
@@ -86,8 +101,23 @@ describe("parsePlaneLink", () => {
         });
     });
 
+    it("reads a project link", () => {
+        expect(
+            parsePlaneLink(`http://plane.vm.test/test/projects/${PROJECT_ID.toUpperCase()}/issues/`, INSTANCES),
+        ).toEqual({
+            kind: "project",
+            instance: "http://plane.vm.test",
+            workspace: "test",
+            projectId: PROJECT_ID,
+        });
+    });
+
     it.each(WORK_ITEM_LINKS)("finds a work item in %s", (link) => {
-        expect(parsePlaneLink(link, INSTANCES)).not.toBeNull();
+        expect(parsePlaneLink(link, INSTANCES)?.kind).toMatch(/^workItem/);
+    });
+
+    it.each(PROJECT_LINKS)("finds a project in %s", (link) => {
+        expect(parsePlaneLink(link, INSTANCES)?.kind).toBe("project");
     });
 
     it.each(OTHER_LINKS)("ignores %s", (link) => {
@@ -99,7 +129,7 @@ describe("parsePlaneLink", () => {
 describe("buildPlaneLinkRegex", () => {
     const regex = buildPlaneLinkRegex(INSTANCES);
 
-    it.each(WORK_ITEM_LINKS)("matches %s", (link) => {
+    it.each(PLANE_LINKS)("matches %s", (link) => {
         expect(regex.test(link)).toBe(true);
     });
 
@@ -116,7 +146,7 @@ describe("buildPlaneLinkRegex", () => {
 describe("buildPlaneInstanceFinder", () => {
     const findInstances = buildPlaneInstanceFinder(INSTANCES);
 
-    it.each(WORK_ITEM_LINKS)("finds the instance of %s in a text", (link) => {
+    it.each(PLANE_LINKS)("finds the instance of %s in a text", (link) => {
         expect(findInstances(`See (${link}) please`)).toEqual([new URL(link).origin]);
     });
 

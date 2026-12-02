@@ -11,7 +11,7 @@ import type { PlaneApiClient } from "./PlaneApiClient";
 import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneProject, PlaneWorkItem } from "./planeApiSchemas";
 import { PlanePreviews } from "./PlanePreviews";
-import type { WorkItemByIdentifier } from "./planeLinks";
+import type { ProjectRef, WorkItemByIdentifier } from "./planeLinks";
 
 const INSTANCE = "https://plane.example.com";
 const LINK = `${INSTANCE}/acme/browse/TEST-3/`;
@@ -21,6 +21,9 @@ const ref = (identifier: string): WorkItemByIdentifier => ({
     workspace: "acme",
     identifier,
 });
+
+const PROJECT_LINK = `${INSTANCE}/acme/projects/p/issues/`;
+const PROJECT_REF: ProjectRef = { kind: "project", instance: INSTANCE, workspace: "acme", projectId: "p" };
 
 const PROJECT: PlaneProject = { id: "p", name: "Test project", identifier: "TEST" };
 const workItem = (sequenceId: number): PlaneWorkItem => ({
@@ -76,6 +79,40 @@ describe("PlanePreviews", () => {
 
         expect(client.getWorkItem).toHaveBeenCalledTimes(2);
         expect(client.getProject).toHaveBeenCalledTimes(1);
+    });
+
+    it("builds the preview of a project", async () => {
+        await expect(previews.getPreview(PROJECT_LINK, PROJECT_REF)).resolves.toMatchObject({
+            link: PROJECT_LINK,
+            title: "Test project",
+            siteName: "Plane · TEST",
+            bundleMode: "url-only",
+        });
+        expect(client.getProject).toHaveBeenCalledWith(INSTANCE, "acme", "p");
+        expect(client.getWorkItem).not.toHaveBeenCalled();
+    });
+
+    it("fetches a project once for its work items and its own preview", async () => {
+        await previews.getPreview(LINK, ref("TEST-3"));
+        await previews.getPreview(PROJECT_LINK, PROJECT_REF);
+        await previews.getPreview(`${PROJECT_LINK}?layout=list`, PROJECT_REF);
+
+        expect(client.getProject).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns null when Plane refuses access to a project", async () => {
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        client.getProject.mockRejectedValue(new PlaneApiError(404, PROJECT_LINK));
+
+        await expect(previews.getPreview(PROJECT_LINK, PROJECT_REF)).resolves.toBeNull();
+        expect(onCredentialRefused).not.toHaveBeenCalled();
+    });
+
+    it("returns null for a project without a credential", async () => {
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        client.getProject.mockResolvedValue(null);
+
+        await expect(previews.getPreview(PROJECT_LINK, PROJECT_REF)).resolves.toBeNull();
     });
 
     it("fetches again after clear", async () => {

@@ -11,7 +11,7 @@ import type { PlaneApiClient } from "./PlaneApiClient";
 import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneProject, PlaneWorkItem } from "./planeApiSchemas";
 import { PlanePreviews } from "./PlanePreviews";
-import type { ProjectRef, WorkItemByIdentifier } from "./planeLinks";
+import type { CycleRef, ProjectRef, WorkItemByIdentifier } from "./planeLinks";
 
 const INSTANCE = "https://plane.example.com";
 const LINK = `${INSTANCE}/acme/browse/TEST-3/`;
@@ -25,6 +25,9 @@ const ref = (identifier: string): WorkItemByIdentifier => ({
 const PROJECT_LINK = `${INSTANCE}/acme/projects/p/issues/`;
 const PROJECT_REF: ProjectRef = { kind: "project", instance: INSTANCE, workspace: "acme", projectId: "p" };
 
+const CYCLE_LINK = `${INSTANCE}/acme/projects/p/cycles/c/`;
+const CYCLE_REF: CycleRef = { kind: "cycle", instance: INSTANCE, workspace: "acme", projectId: "p", cycleId: "c" };
+
 const PROJECT: PlaneProject = { id: "p", name: "Test project", identifier: "TEST" };
 const workItem = (sequenceId: number): PlaneWorkItem => ({
     id: `w${sequenceId}`,
@@ -37,6 +40,7 @@ describe("PlanePreviews", () => {
     const client = {
         getWorkItem: vi.fn<PlaneApiClient["getWorkItem"]>(),
         getProject: vi.fn<PlaneApiClient["getProject"]>(),
+        getCycle: vi.fn<PlaneApiClient["getCycle"]>(),
     };
     const onCredentialRefused = vi.fn<(instance: string) => void>();
     let previews: PlanePreviews;
@@ -46,7 +50,13 @@ describe("PlanePreviews", () => {
             workItem(Number((r as WorkItemByIdentifier).identifier.split("-")[1])),
         );
         client.getProject.mockResolvedValue(PROJECT);
-        previews = new PlanePreviews(client as unknown as PlaneApiClient, (key) => key, false, onCredentialRefused);
+        previews = new PlanePreviews(
+            client as unknown as PlaneApiClient,
+            (key) => key,
+            () => "en",
+            false,
+            onCredentialRefused,
+        );
     });
 
     afterEach(() => {
@@ -113,6 +123,30 @@ describe("PlanePreviews", () => {
         client.getProject.mockResolvedValue(null);
 
         await expect(previews.getPreview(PROJECT_LINK, PROJECT_REF)).resolves.toBeNull();
+    });
+
+    it("builds the preview of a cycle, in the project's name", async () => {
+        client.getCycle.mockResolvedValue({ id: "c", name: "Cycle 1", total_issues: 0 });
+
+        await expect(previews.getPreview(CYCLE_LINK, CYCLE_REF)).resolves.toMatchObject({
+            link: CYCLE_LINK,
+            title: "Cycle 1",
+            siteName: "Plane · Test project",
+            description: "cycle_status_draft",
+            bundleMode: "url-only",
+        });
+        expect(client.getCycle).toHaveBeenCalledWith(INSTANCE, "acme", "p", "c");
+        expect(client.getProject).toHaveBeenCalledWith(INSTANCE, "acme", "p");
+    });
+
+    it("returns null for a cycle without a credential, or that Plane hides", async () => {
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        client.getCycle.mockResolvedValueOnce(null).mockRejectedValueOnce(new PlaneApiError(404, CYCLE_LINK));
+
+        await expect(previews.getPreview(CYCLE_LINK, CYCLE_REF)).resolves.toBeNull();
+        previews.clear();
+        await expect(previews.getPreview(CYCLE_LINK, CYCLE_REF)).resolves.toBeNull();
+        expect(client.getProject).not.toHaveBeenCalled();
     });
 
     it("fetches again after clear", async () => {

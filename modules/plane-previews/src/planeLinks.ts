@@ -46,8 +46,21 @@ export interface ProjectRef {
     projectId: string;
 }
 
+/** A cycle, from a `/{workspace}/projects/{projectId}/cycles/{cycleId}/` link. */
+export interface CycleRef {
+    kind: "cycle";
+    /** Origin of the Plane instance. */
+    instance: string;
+    /** Workspace slug. */
+    workspace: string;
+    /** Project UUID. */
+    projectId: string;
+    /** Cycle UUID. */
+    cycleId: string;
+}
+
 /** A Plane object found in a link, which the module can preview. */
-export type PlaneLink = WorkItemRef | ProjectRef;
+export type PlaneLink = WorkItemRef | ProjectRef | CycleRef;
 
 const WORKSPACE = "[A-Za-z0-9_-]+";
 const IDENTIFIER = "[A-Za-z0-9]+-[0-9]+";
@@ -67,6 +80,7 @@ const PROJECT_TABS = ["issues", "cycles", "modules", "views", "pages", "intake",
 const PAGE_PATHS = [
     `browse/${IDENTIFIER}`,
     `projects/${UUID}/issues/${UUID}`,
+    `projects/${UUID}/cycles/${UUID}`,
     `projects/${UUID}(?:/(?:${PROJECT_TABS.join("|")}))?`,
 ];
 
@@ -158,6 +172,22 @@ export function parsePlaneLink(link: string, instances: string[]): PlaneLink | n
     const sideViewItem = url.searchParams.get("workItem");
     if (segments.length >= 2 && sideViewItem && IDENTIFIER_RE.test(sideViewItem)) {
         return { kind: "workItem", instance: url.origin, workspace, identifier: sideViewItem.toUpperCase() };
+    }
+
+    if (
+        segments.length === 5 &&
+        segments[1] === "projects" &&
+        UUID_RE.test(segments[2]) &&
+        segments[3] === "cycles" &&
+        UUID_RE.test(segments[4])
+    ) {
+        return {
+            kind: "cycle",
+            instance: url.origin,
+            workspace,
+            projectId: segments[2].toLowerCase(),
+            cycleId: segments[4].toLowerCase(),
+        };
     }
 
     if (

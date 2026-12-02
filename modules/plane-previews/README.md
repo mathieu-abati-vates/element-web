@@ -1,8 +1,8 @@
 # @element-hq/element-web-module-plane-previews
 
-Authenticated previews of links to [Plane](https://plane.so) work items and projects in Element Web and Element
-Desktop. Each viewer's client fetches the work item or project with that viewer's own Plane credentials; the sent event
-only carries the URL.
+Authenticated previews of links to [Plane](https://plane.so) work items, projects and cycles in Element Web and Element
+Desktop. Each viewer's client fetches them with that viewer's own Plane credentials; the sent event only carries the
+URL.
 
 Users connect from the invitation shown under messages with such links: they paste a Plane personal access
 token, which the module checks with Plane and keeps on the device only. When Plane later refuses the token (expired
@@ -28,7 +28,9 @@ Recognised links:
 - work items: `/{workspace}/browse/{PROJ-123}/`, `/{workspace}/projects/{projectId}/issues/{workItemId}`, and any
   workspace page showing a work item in its side view (`?workItem={PROJ-123}`);
 - projects: `/{workspace}/projects/{projectId}/` and its tabs (`issues/`, `cycles/`, `modules/`, `views/`, `pages/`,
-  `intake/`, `overview/`). The preview shows the project's name, description and cover image.
+  `intake/`, `overview/`). The preview shows the project's name, description and cover image;
+- cycles: `/{workspace}/projects/{projectId}/cycles/{cycleId}/`. The preview shows the cycle's name, dates (in the
+  project's time zone), status and progress.
 
 ```json
 {

@@ -41,7 +41,13 @@ const PROJECT_LINKS = [
     `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?peek=TEST-7`,
 ];
 
-const PLANE_LINKS = [...WORK_ITEM_LINKS, ...PROJECT_LINKS];
+const CYCLE_LINKS = [
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/cycles/${CYCLE_ID}/`,
+    `http://plane.vm.test/test/projects/${PROJECT_ID}/cycles/${CYCLE_ID.toUpperCase()}`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/cycles/${CYCLE_ID}/?layout=board#top`,
+];
+
+const PLANE_LINKS = [...WORK_ITEM_LINKS, ...PROJECT_LINKS, ...CYCLE_LINKS];
 
 const OTHER_LINKS = [
     // Another site, or a look-alike host.
@@ -60,7 +66,8 @@ const OTHER_LINKS = [
     `https://plane.example.com/acme/projects/not-a-uuid/`,
     `https://plane.example.com/acme/projects/${PROJECT_ID}/settings/`,
     `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/extra/`,
-    `https://plane.example.com/acme/projects/${PROJECT_ID}/cycles/${CYCLE_ID}/`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/cycles/not-a-uuid/`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/cycles/${CYCLE_ID}/extra/`,
     "https://plane.example.com/acme/?workItem=TEST-7",
     "not a url",
 ];
@@ -112,12 +119,31 @@ describe("parsePlaneLink", () => {
         });
     });
 
+    it("reads a cycle link", () => {
+        expect(
+            parsePlaneLink(
+                `http://plane.vm.test/test/projects/${PROJECT_ID}/cycles/${CYCLE_ID.toUpperCase()}/`,
+                INSTANCES,
+            ),
+        ).toEqual({
+            kind: "cycle",
+            instance: "http://plane.vm.test",
+            workspace: "test",
+            projectId: PROJECT_ID,
+            cycleId: CYCLE_ID,
+        });
+    });
+
     it.each(WORK_ITEM_LINKS)("finds a work item in %s", (link) => {
         expect(parsePlaneLink(link, INSTANCES)?.kind).toMatch(/^workItem/);
     });
 
     it.each(PROJECT_LINKS)("finds a project in %s", (link) => {
         expect(parsePlaneLink(link, INSTANCES)?.kind).toBe("project");
+    });
+
+    it.each(CYCLE_LINKS)("finds a cycle in %s", (link) => {
+        expect(parsePlaneLink(link, INSTANCES)?.kind).toBe("cycle");
     });
 
     it.each(OTHER_LINKS)("ignores %s", (link) => {

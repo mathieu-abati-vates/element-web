@@ -51,6 +51,19 @@ export const PlaneProjectSchema = z.looseObject({
     description: OptionalString,
     /** The project's cover image, from Plane's gallery or uploaded. */
     cover_image_url: OptionalString,
+    /** IANA time zone the project's dates are set in. */
+    timezone: OptionalString,
+});
+
+/** A cycle from `/projects/{projectId}/cycles/{id}/`. */
+export const PlaneCycleSchema = z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    /** Start and end, as ISO date-times; both missing for a draft cycle. */
+    start_date: OptionalString,
+    end_date: OptionalString,
+    total_issues: z.optional(z.nullable(z.number())),
+    completed_issues: z.optional(z.nullable(z.number())),
 });
 
 /** The user a credential belongs to, from `/users/me/`. */
@@ -67,6 +80,9 @@ export type PlaneMember = z.infer<typeof PlaneMemberSchema>;
 
 /** A Plane project. */
 export type PlaneProject = z.infer<typeof PlaneProjectSchema>;
+
+/** A Plane cycle. */
+export type PlaneCycle = z.infer<typeof PlaneCycleSchema>;
 
 /** A Plane user. */
 export type PlaneUser = z.infer<typeof PlaneUserSchema>;

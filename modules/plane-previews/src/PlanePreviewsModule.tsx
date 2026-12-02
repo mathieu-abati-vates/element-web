@@ -23,7 +23,7 @@ type ModuleApi = Pick<Api, "config" | "urlPreviews" | "i18n" | "settings" | "cus
 const noCredentials: PlaneCredentialProvider = { getAuthHeaders: async () => null };
 
 /**
- * Module that shows authenticated previews of links to Plane work items and projects: each viewer's client
+ * Module that shows authenticated previews of links to Plane work items, projects and cycles: each viewer's client
  * fetches them with that viewer's own Plane credentials.
  */
 export default class PlanePreviewsModule implements Module {
@@ -62,6 +62,7 @@ export default class PlanePreviewsModule implements Module {
         const previews = new PlanePreviews(
             client,
             (key, variables) => i18n.translate(key, variables),
+            () => i18n.language,
             isDesktop(),
             (instance) => void tokens?.checkRefusal(instance, (token) => client.getApiTokenUser(instance, token)),
         );

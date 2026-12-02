@@ -8,7 +8,8 @@ Please see LICENSE in the repository root for full details.
 import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneApiClient } from "./PlaneApiClient";
 import type { PlaneProject } from "./planeApiSchemas";
-import type { PlaneLink, ProjectRef, WorkItemRef } from "./planeLinks";
+import { toCyclePreview } from "./cyclePreview";
+import type { CycleRef, PlaneLink, ProjectRef, WorkItemRef } from "./planeLinks";
 import { toProjectPreview } from "./projectPreview";
 import { TtlCache } from "./TtlCache";
 import type { Translate, UrlPreview } from "./urlPreview";
@@ -48,6 +49,7 @@ export class PlanePreviews {
     private readonly projects = new TtlCache<PlaneProject | null>(PROJECT_TTL_MS, MAX_CACHED);
 
     /**
+     * @param language - gives the user's current language, for dates.
      * @param showTooltipOnLink - whether the platform lacks a tooltip on links (see `UrlPreview`).
      * @param onCredentialRefused - called with the instance when Plane answers 401 or 403, which may mean that
      *   the user's credential is no longer valid, or only that the user cannot see the object.
@@ -55,6 +57,7 @@ export class PlanePreviews {
     public constructor(
         private readonly client: PlaneApiClient,
         private readonly translate: Translate,
+        private readonly language: () => string,
         private readonly showTooltipOnLink: boolean,
         private readonly onCredentialRefused: (instance: string) => void = () => {},
     ) {}
@@ -79,10 +82,7 @@ export class PlanePreviews {
     /** Load a preview and sort out what came of it. Building the preview returns null without a credential. */
     private async loadPreview(link: string, ref: PlaneLink): Promise<LoadedPreview> {
         try {
-            const preview =
-                ref.kind === "project"
-                    ? await this.buildProjectPreview(link, ref)
-                    : await this.buildWorkItemPreview(link, ref);
+            const preview = await this.buildPreview(link, ref);
             if (!preview) {
                 console.debug(`[PlanePreviews] No Plane credential for ${ref.instance}`);
                 return { preview: null, outcome: "unavailable" };
@@ -103,6 +103,18 @@ export class PlanePreviews {
         }
     }
 
+    private async buildPreview(link: string, ref: PlaneLink): Promise<UrlPreview | null> {
+        switch (ref.kind) {
+            case "workItem":
+            case "workItemIds":
+                return await this.buildWorkItemPreview(link, ref);
+            case "project":
+                return await this.buildProjectPreview(link, ref);
+            case "cycle":
+                return await this.buildCyclePreview(link, ref);
+        }
+    }
+
     private async buildWorkItemPreview(link: string, ref: WorkItemRef): Promise<UrlPreview | null> {
         const workItem = await this.client.getWorkItem(ref);
         if (!workItem) return null;
@@ -114,6 +126,14 @@ export class PlanePreviews {
     private async buildProjectPreview(link: string, ref: ProjectRef): Promise<UrlPreview | null> {
         const project = await this.getProject(ref.instance, ref.workspace, ref.projectId);
         return project && toProjectPreview(link, ref.instance, project, this.showTooltipOnLink);
+    }
+
+    private async buildCyclePreview(link: string, ref: CycleRef): Promise<UrlPreview | null> {
+        const cycle = await this.client.getCycle(ref.instance, ref.workspace, ref.projectId, ref.cycleId);
+        if (!cycle) return null;
+        const project = await this.getProject(ref.instance, ref.workspace, ref.projectId);
+        if (!project) return null;
+        return toCyclePreview(link, cycle, project, this.translate, this.language(), this.showTooltipOnLink);
     }
 
     private getProject(instance: string, workspace: string, projectId: string): Promise<PlaneProject | null> {
@@ -133,5 +153,7 @@ function linkKey(ref: PlaneLink): string {
             return `${base}/${ref.projectId}/${ref.workItemId}`;
         case "project":
             return `${base}/${ref.projectId}`;
+        case "cycle":
+            return `${base}/${ref.projectId}/${ref.cycleId}`;
     }
 }

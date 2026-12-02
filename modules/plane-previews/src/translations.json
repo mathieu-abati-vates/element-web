@@ -2,6 +2,11 @@
     "en": {
         "assigned_to": "Assigned to %(names)s",
         "connect_invitation": "Connect your Plane account on %(host)s to preview this link",
+        "cycle_progress": "%(completed)s/%(total)s work items done",
+        "cycle_status_completed": "Completed",
+        "cycle_status_current": "In progress",
+        "cycle_status_draft": "Draft",
+        "cycle_status_upcoming": "Upcoming",
         "dialog_busy": "Checking the token…",
         "dialog_cancel": "Cancel",
         "dialog_failed": "Could not check the token with Plane. Try again later.",
@@ -26,6 +31,11 @@
     "fr": {
         "assigned_to": "Assigné à %(names)s",
         "connect_invitation": "Connectez votre compte Plane sur %(host)s pour voir l'aperçu de ce lien",
+        "cycle_progress": "%(completed)s/%(total)s work items terminés",
+        "cycle_status_completed": "Terminé",
+        "cycle_status_current": "En cours",
+        "cycle_status_draft": "Brouillon",
+        "cycle_status_upcoming": "À venir",
         "dialog_busy": "Vérification du token…",
         "dialog_cancel": "Annuler",
         "dialog_failed": "Impossible de vérifier le token auprès de Plane. Réessayez plus tard.",

@@ -10,6 +10,8 @@ import type { z } from "zod/mini";
 import { PlaneApiError } from "./PlaneApiError";
 import type { PlaneCredentialProvider } from "./PlaneCredentialProvider";
 import {
+    type PlaneCycle,
+    PlaneCycleSchema,
     type PlaneProject,
     PlaneProjectSchema,
     type PlaneUser,
@@ -97,6 +99,25 @@ export class PlaneApiClient {
      */
     public async getApiTokenUser(instance: string, apiToken: string): Promise<PlaneUser> {
         return await this.get(instance, `${instance}/api/v1/users/me/`, { "X-API-Key": apiToken }, PlaneUserSchema);
+    }
+
+    /**
+     * Fetch a cycle, with the counts of its work items.
+     * @returns the cycle, or null if the user has no credential for the instance.
+     * @throws PlaneApiError on an HTTP error, or while the instance is rate limited; another error if Plane is
+     *   unreachable or answers unexpected data.
+     */
+    public async getCycle(
+        instance: string,
+        workspace: string,
+        projectId: string,
+        cycleId: string,
+    ): Promise<PlaneCycle | null> {
+        const headers = await this.credentials.getAuthHeaders(instance);
+        if (!headers) return null;
+
+        const project = `${workspaceUrl(instance, workspace)}/projects/${encodeURIComponent(projectId)}`;
+        return await this.get(instance, `${project}/cycles/${encodeURIComponent(cycleId)}/`, headers, PlaneCycleSchema);
     }
 
     private async get<T>(

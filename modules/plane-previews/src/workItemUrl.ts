@@ -5,7 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-/** A work item referenced by its readable identifier, from a `/{workspace}/browse/{PROJ-123}/` link. */
+/**
+ * A work item referenced by its readable identifier, from a `/{workspace}/browse/{PROJ-123}/` link, or from a page
+ * showing the work item in its side view (`?workItem=PROJ-123`).
+ */
 export interface WorkItemByIdentifier {
     kind: "identifier";
     /** Origin of the Plane instance. */
@@ -51,10 +54,9 @@ function escapeRegExp(value: string): string {
  */
 export function buildWorkItemUrlRegex(instances: string[]): RegExp {
     const origins = instances.map(escapeRegExp).join("|");
-    return new RegExp(
-        `^(?:${origins})/${WORKSPACE}/(?:browse/${IDENTIFIER}|projects/${UUID}/issues/${UUID})/?(?:[?#].*)?$`,
-        "i",
-    );
+    const workItemPage = `(?:browse/${IDENTIFIER}|projects/${UUID}/issues/${UUID})/?(?:[?#].*)?`;
+    const sideView = `[^?#]+\\?(?:[^#]*&)?workItem=${IDENTIFIER}(?:[&#].*)?`;
+    return new RegExp(`^(?:${origins})/${WORKSPACE}/(?:${workItemPage}|${sideView})$`, "i");
 }
 
 /**
@@ -66,11 +68,12 @@ export function buildWorkItemUrlRegex(instances: string[]): RegExp {
 export function buildWorkItemInstanceFinder(instances: string[]): (text: string) => string[] {
     const origins = instances.map(escapeRegExp).join("|");
     // A link starts after a space, quote or bracket (not inside another URL), and ends after the work item,
-    // maybe with a slash, a query or a hash: a longer path is another page.
+    // maybe with a slash, a query or a hash: a longer path is another page. A side view link ends after the
+    // `workItem` parameter, maybe with more parameters or a hash.
     const start = `(?<![\\w/.:@%+-])`;
-    const end = `(?=/?(?:[\\s?#"'<>()[\\].,;:!]|$))`;
-    const path = `${WORKSPACE}/(?:browse/${IDENTIFIER}|projects/${UUID}/issues/${UUID})`;
-    const pattern = `${start}(?:${origins})/${path}${end}`;
+    const workItemPage = `(?:browse/${IDENTIFIER}|projects/${UUID}/issues/${UUID})(?=/?(?:[\\s?#"'<>()[\\].,;:!]|$))`;
+    const sideView = `[^\\s?#"'<>]+\\?(?:[^\\s#"'<>]*&)?workItem=${IDENTIFIER}(?=[\\s&#"'<>()[\\].,;:!]|$)`;
+    const pattern = `${start}(?:${origins})/${WORKSPACE}/(?:${workItemPage}|${sideView})`;
     return (text) => {
         const found = new Set<string>();
         for (const [link] of text.matchAll(new RegExp(pattern, "gi"))) {
@@ -119,6 +122,12 @@ export function parseWorkItemUrl(link: string, instances: string[]): WorkItemRef
             projectId: segments[2].toLowerCase(),
             workItemId: segments[4].toLowerCase(),
         };
+    }
+
+    // Any page of the workspace can show a work item in its side view.
+    const sideViewItem = url.searchParams.get("workItem");
+    if (segments.length >= 2 && sideViewItem && IDENTIFIER_RE.test(sideViewItem)) {
+        return { kind: "identifier", instance: url.origin, workspace, identifier: sideViewItem.toUpperCase() };
     }
 
     return null;

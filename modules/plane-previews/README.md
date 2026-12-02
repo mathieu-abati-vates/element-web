@@ -23,7 +23,8 @@ Under the configuration key `io.element.element-web-modules.plane-previews`:
 | `auth.oauth.token_exchange_url` | string   | Endpoint holding the client secret, which talks to Plane.   |
 | `auth.oauth.scope`              | string   | Space-separated OAuth scopes. Default `read`.               |
 
-Recognised links: `/{workspace}/browse/{PROJ-123}/` and `/{workspace}/projects/{projectId}/issues/{workItemId}`.
+Recognised links: `/{workspace}/browse/{PROJ-123}/`, `/{workspace}/projects/{projectId}/issues/{workItemId}`, and any
+workspace page showing a work item in its side view (`?workItem={PROJ-123}`).
 
 ```json
 {

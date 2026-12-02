@@ -12,6 +12,7 @@ import { buildWorkItemInstanceFinder, buildWorkItemUrlRegex, parseWorkItemUrl } 
 const INSTANCES = ["https://plane.example.com", "http://plane.vm.test"];
 const PROJECT_ID = "072f4ec9-6f59-4fe9-83dd-bafb7986ffa6";
 const WORK_ITEM_ID = "d2641062-7b7a-4409-93ec-faa4588407f1";
+const CYCLE_ID = "d85a1ed2-82f8-4fc5-952f-d57cf1866d66";
 
 const WORK_ITEM_LINKS = [
     "https://plane.example.com/acme/browse/TEST-3/",
@@ -21,6 +22,10 @@ const WORK_ITEM_LINKS = [
     "http://plane.vm.test/test/browse/TEST-3/",
     `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/${WORK_ITEM_ID}`,
     `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/${WORK_ITEM_ID}/`,
+    // A page showing the work item in its side view.
+    `http://plane.vm.test/test/projects/${PROJECT_ID}/issues/?workItem=TEST-7`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?layout=list&workItem=TEST-7`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/cycles/${CYCLE_ID}/?workItem=test-7#activity`,
 ];
 
 const OTHER_LINKS = [
@@ -38,6 +43,10 @@ const OTHER_LINKS = [
     "https://plane.example.com/acme/browse/TEST/",
     "https://plane.example.com/acme/browse/TEST-3/extra/",
     `https://plane.example.com/acme/projects/not-a-uuid/issues/${WORK_ITEM_ID}`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?workItem=TEST`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?workItem=TEST-7x`,
+    `https://plane.example.com/acme/projects/${PROJECT_ID}/issues/?peek=TEST-7`,
+    "https://plane.example.com/acme/?workItem=TEST-7",
     "not a url",
 ];
 
@@ -63,6 +72,17 @@ describe("parseWorkItemUrl", () => {
             workspace: "acme",
             projectId: PROJECT_ID,
             workItemId: WORK_ITEM_ID,
+        });
+    });
+
+    it("reads the work item shown in the side view of a page", () => {
+        expect(
+            parseWorkItemUrl(`http://plane.vm.test/test/projects/${PROJECT_ID}/issues/?workItem=test-7`, INSTANCES),
+        ).toEqual({
+            kind: "identifier",
+            instance: "http://plane.vm.test",
+            workspace: "test",
+            identifier: "TEST-7",
         });
     });
 
@@ -115,5 +135,10 @@ describe("buildWorkItemInstanceFinder", () => {
 
     it("does not take a longer identifier for a shorter one", () => {
         expect(findInstances("https://plane.example.com/acme/browse/TEST-3x/")).toEqual([]);
+    });
+
+    it("finds a side view link at the end of a sentence", () => {
+        const text = `Look at http://plane.vm.test/test/projects/${PROJECT_ID}/issues/?workItem=TEST-7.`;
+        expect(findInstances(text)).toEqual(["http://plane.vm.test"]);
     });
 });

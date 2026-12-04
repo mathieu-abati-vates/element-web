@@ -34,7 +34,11 @@ const createTokens = (stored: Record<string, unknown> | string | null = null) =>
             setting.value = value;
         }),
     };
-    const oauth = { refresh: vi.fn<PlaneOAuth["refresh"]>() };
+    const oauth = {
+        instance: INSTANCE,
+        refresh: vi.fn<PlaneOAuth["refresh"]>(),
+        authorize: vi.fn<PlaneOAuth["authorize"]>(),
+    };
     const tokens = new OAuthTokens(settings as unknown as SettingsApi, oauth as unknown as PlaneOAuth);
     return { setting, settings, oauth, tokens };
 };
@@ -141,6 +145,19 @@ describe("OAuthTokens", () => {
         expect(stored(setting)).toEqual({ [OTHER]: tokenSet("other") });
         expect(tokens.getState(INSTANCE)).toBe("missing");
         expect(tokens.revision).toBe(revision + 2);
+    });
+
+    it("connects through the OAuth app's instance only", async () => {
+        const { tokens, oauth, setting } = createTokens();
+        oauth.authorize.mockResolvedValue(tokenSet("a"));
+        const popup = {} as Window;
+
+        await tokens.connect(popup);
+
+        expect(oauth.authorize).toHaveBeenCalledWith(popup, undefined);
+        expect(stored(setting)).toEqual({ [INSTANCE]: tokenSet("a") });
+        expect(tokens.supports(INSTANCE)).toBe(true);
+        expect(tokens.supports(OTHER)).toBe(false);
     });
 
     it("clears a rejection when the user connects again", async () => {

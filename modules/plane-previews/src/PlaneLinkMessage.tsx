@@ -9,7 +9,7 @@ import { Fragment, type JSX, useCallback, useSyncExternalStore } from "react";
 import type { I18nApi, Watchable } from "@element-hq/element-web-module-api";
 import { TextButton } from "@vector-im/compound-web";
 
-import type { PersonalTokens } from "./PersonalTokens";
+import type { PlaneAccounts } from "./PlaneAccounts";
 
 /** Props of {@link PlaneLinkMessage}. */
 export interface PlaneLinkMessageProps {
@@ -17,7 +17,7 @@ export interface PlaneLinkMessageProps {
     original: JSX.Element;
     /** Origins of the Plane instances the message links to. */
     instances: string[];
-    tokens: PersonalTokens;
+    accounts: PlaneAccounts;
     i18n: I18nApi;
     /** Called when the user asks to connect to an instance. */
     onConnect: (instance: string) => void;
@@ -25,19 +25,27 @@ export interface PlaneLinkMessageProps {
 
 /**
  * A message with Plane links: the message itself, then an invitation to connect for each linked
- * instance the user has no valid token for. The invitation shows where the user misses the preview.
+ * instance the user has no valid credential for, and a way to connect to. The invitation shows where the user
+ * misses the preview.
  */
-export function PlaneLinkMessage({ original, instances, tokens, i18n, onConnect }: PlaneLinkMessageProps): JSX.Element {
-    useWatched(tokens.changes);
+export function PlaneLinkMessage({
+    original,
+    instances,
+    accounts,
+    i18n,
+    onConnect,
+}: PlaneLinkMessageProps): JSX.Element {
+    useWatched(accounts.changes);
     const invitations = instances
-        .map((instance) => ({ instance, state: tokens.getState(instance) }))
+        .filter((instance) => accounts.canConnect(instance))
+        .map((instance) => ({ instance, state: accounts.getState(instance) }))
         .filter(({ state }) => state !== "connected");
 
     return (
         <>
-            {/* Element only asks for link previews when it mounts the message: mount it again when a token
-                changes, so that the previews use it. */}
-            <Fragment key={tokens.revision}>{original}</Fragment>
+            {/* Element only asks for link previews when it mounts the message: mount it again when the user
+                connects, so that the previews use the new credential. */}
+            <Fragment key={accounts.revision}>{original}</Fragment>
             {invitations.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
                     {invitations.map(({ instance, state }) => (

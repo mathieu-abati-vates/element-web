@@ -8,8 +8,8 @@ Users connect from the invitation shown under messages with such links: they pas
 token, which the module checks with Plane and keeps on the device only. When Plane later refuses the token (expired
 or revoked), the invitation comes back to reconnect.
 
-On Element Web, users can also connect through Plane's OAuth: see [OAuth](#oauth-element-web). Work in progress: the
-button to connect this way is not there yet.
+On Element Web, the same dialog also offers to connect through Plane's OAuth, when it is configured: see
+[OAuth](#oauth-element-web).
 
 ## Configuration
 

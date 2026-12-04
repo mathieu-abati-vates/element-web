@@ -92,6 +92,11 @@ export class PlaneOAuth {
         private readonly createChannel: (name: string) => BroadcastChannel = (name) => new BroadcastChannel(name),
     ) {}
 
+    /** Origin of the Plane instance the OAuth app is registered on. */
+    public get instance(): string {
+        return this.config.instance;
+    }
+
     /**
      * Open the window the authorization happens in. Call it right from the user's click, or the browser blocks
      * it, then pass it to {@link authorize}.

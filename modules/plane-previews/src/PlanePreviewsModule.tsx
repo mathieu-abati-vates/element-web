@@ -75,7 +75,7 @@ export default class PlanePreviewsModule implements Module {
         this.api.urlPreviews.registerPreviewHandler(buildPlaneLinkRegex(config.instances), this.preview);
 
         accounts.changes.watch(() => previews.clear());
-        if (tokens) this.registerConnectInvitation(config, tokens, client, i18n);
+        if (tokens || oauth) this.registerConnectInvitation(config, accounts, client, i18n);
     }
 
     /**
@@ -89,12 +89,12 @@ export default class PlanePreviewsModule implements Module {
 
     /**
      * Show an invitation to connect under messages with Plane links, for each linked instance the user
-     * has no valid token for. The module API offers no way to add a settings tab, and this is where the user
+     * has no valid credential for. The module API offers no way to add a settings tab, and this is where the user
      * misses the preview.
      */
     private registerConnectInvitation(
         config: PlanePreviewsConfig,
-        tokens: PersonalTokens,
+        accounts: PlaneAccounts,
         client: PlaneApiClient,
         i18n: I18nApi,
     ): void {
@@ -106,7 +106,7 @@ export default class PlanePreviewsModule implements Module {
             this.api.openDialog<boolean, PlaneTokenDialogProps>(
                 { title: i18n.translate("dialog_title") },
                 PlaneTokenDialog,
-                { instance, client, tokens, i18n },
+                { instance, client, accounts, i18n },
             );
         };
 
@@ -118,7 +118,7 @@ export default class PlanePreviewsModule implements Module {
                 <PlaneLinkMessage
                     original={originalComponent?.() ?? <></>}
                     instances={linkedInstances(props.mxEvent)}
-                    tokens={tokens}
+                    accounts={accounts}
                     i18n={i18n}
                     onConnect={openTokenDialog}
                 />

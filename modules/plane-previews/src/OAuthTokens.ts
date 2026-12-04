@@ -59,6 +59,21 @@ export class OAuthTokens implements PlaneCredentialProvider {
         return this.tokensRevision;
     }
 
+    /** Whether the user can connect to an instance with OAuth: the OAuth app is registered on it. */
+    public supports(instance: string): boolean {
+        return instance === this.oauth.instance;
+    }
+
+    /**
+     * Connect with OAuth: send the user to Plane's consent screen in the given window, then save the tokens.
+     * @param popup - the window from `PlaneOAuth.openWindow`.
+     * @throws as `PlaneOAuth.authorize`.
+     */
+    public async connect(popup: Window, signal?: AbortSignal): Promise<void> {
+        const tokens = await this.oauth.authorize(popup, signal);
+        await this.setTokens(this.oauth.instance, tokens);
+    }
+
     /** Whether the user connected to an instance with OAuth, whatever the state of the connection. */
     public has(instance: string): boolean {
         return instance in this.tokens;

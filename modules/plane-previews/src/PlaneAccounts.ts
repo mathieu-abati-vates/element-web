@@ -45,6 +45,39 @@ export class PlaneAccounts implements PlaneCredentialProvider {
         return (await this.personal?.getAuthHeaders(instance)) ?? null;
     }
 
+    /** Whether the user may connect with a personal API token. */
+    public get canUsePersonalToken(): boolean {
+        return this.personal !== undefined;
+    }
+
+    /** Whether the user may connect to an instance with OAuth. */
+    public canUseOAuth(instance: string): boolean {
+        return this.oauth?.supports(instance) ?? false;
+    }
+
+    /** Whether the user has a way to connect to an instance. */
+    public canConnect(instance: string): boolean {
+        return this.canUsePersonalToken || this.canUseOAuth(instance);
+    }
+
+    /** Connect to an instance with a personal API token, which replaces an OAuth connection. */
+    public async connectWithToken(instance: string, token: string): Promise<void> {
+        if (!this.personal) throw new Error("Personal tokens are disabled");
+        await this.personal.setToken(instance, token);
+        if (this.oauth?.has(instance)) await this.oauth.setTokens(instance, null);
+    }
+
+    /**
+     * Connect to an instance with OAuth, which replaces a personal token.
+     * @param popup - the window from `PlaneOAuth.openWindow`, opened right from the user's click.
+     * @throws as `PlaneOAuth.authorize`.
+     */
+    public async connectWithOAuth(instance: string, popup: Window, signal?: AbortSignal): Promise<void> {
+        if (!this.oauth?.supports(instance)) throw new Error(`OAuth is not configured for ${instance}`);
+        await this.oauth.connect(popup, signal);
+        if (this.personal?.getToken(instance)) await this.personal.setToken(instance, null);
+    }
+
     public getState(instance: string): AccountState {
         if (this.oauth?.has(instance)) return this.oauth.getState(instance);
         return this.personal?.getState(instance) ?? "missing";

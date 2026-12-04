@@ -20,6 +20,8 @@ const fakePersonal = (state: AccountState = "connected") => ({
     revision: 1,
     getAuthHeaders: vi.fn(async () => (state === "missing" ? null : { "X-API-Key": "plane_api_a" })),
     getState: vi.fn(() => state),
+    getToken: vi.fn(() => (state === "missing" ? undefined : "plane_api_a")),
+    setToken: vi.fn(async () => {}),
     checkRefusal: vi.fn(async (_instance: string, getUser: (token: string) => Promise<unknown>) => {
         await getUser("plane_api_a");
     }),
@@ -29,6 +31,9 @@ const fakeOAuth = (connected: boolean, state: AccountState = "connected") => ({
     changes: new Watchable(0),
     revision: 2,
     has: vi.fn(() => connected),
+    supports: vi.fn((instance: string) => instance === INSTANCE),
+    connect: vi.fn(async () => {}),
+    setTokens: vi.fn(async () => {}),
     getAuthHeaders: vi.fn(async () => ({ Authorization: "Bearer access" })),
     getState: vi.fn(() => state),
     checkRefusal: vi.fn(async (_instance: string, getUser: (headers: Record<string, string>) => Promise<unknown>) => {
@@ -90,5 +95,56 @@ describe("PlaneAccounts", () => {
 
         expect(onChange).toHaveBeenCalledTimes(2);
         expect(accounts.revision).toBe(3);
+    });
+
+    it("tells which ways to connect an instance has", () => {
+        const both = accountsOf(fakePersonal(), fakeOAuth(false));
+        expect(both.canUsePersonalToken).toBe(true);
+        expect(both.canUseOAuth(INSTANCE)).toBe(true);
+        expect(both.canUseOAuth("http://plane.vm.test")).toBe(false);
+        expect(both.canConnect("http://plane.vm.test")).toBe(true);
+
+        const oauthOnly = accountsOf(undefined, fakeOAuth(false));
+        expect(oauthOnly.canUsePersonalToken).toBe(false);
+        expect(oauthOnly.canConnect(INSTANCE)).toBe(true);
+        expect(oauthOnly.canConnect("http://plane.vm.test")).toBe(false);
+    });
+
+    it("drops the OAuth connection when the user connects with a personal token", async () => {
+        const personal = fakePersonal("missing");
+        const oauth = fakeOAuth(true);
+
+        await accountsOf(personal, oauth).connectWithToken(INSTANCE, "plane_api_b");
+
+        expect(personal.setToken).toHaveBeenCalledWith(INSTANCE, "plane_api_b");
+        expect(oauth.setTokens).toHaveBeenCalledWith(INSTANCE, null);
+    });
+
+    it("drops the personal token when the user connects with OAuth", async () => {
+        const personal = fakePersonal();
+        const oauth = fakeOAuth(false);
+        const popup = {} as Window;
+        const signal = new AbortController().signal;
+
+        await accountsOf(personal, oauth).connectWithOAuth(INSTANCE, popup, signal);
+
+        expect(oauth.connect).toHaveBeenCalledWith(popup, signal);
+        expect(personal.setToken).toHaveBeenCalledWith(INSTANCE, null);
+    });
+
+    it("keeps the personal token when connecting with OAuth fails", async () => {
+        const personal = fakePersonal();
+        const oauth = fakeOAuth(false);
+        oauth.connect.mockRejectedValue(new Error("denied"));
+
+        await expect(accountsOf(personal, oauth).connectWithOAuth(INSTANCE, {} as Window)).rejects.toThrow("denied");
+        expect(personal.setToken).not.toHaveBeenCalled();
+    });
+
+    it("refuses a way to connect the configuration does not allow", async () => {
+        await expect(accountsOf(undefined, fakeOAuth(false)).connectWithToken(INSTANCE, "t")).rejects.toThrow();
+        await expect(
+            accountsOf(fakePersonal(), fakeOAuth(false)).connectWithOAuth("http://plane.vm.test", {} as Window),
+        ).rejects.toThrow();
     });
 });

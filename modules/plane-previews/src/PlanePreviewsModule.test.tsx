@@ -216,17 +216,20 @@ describe("PlanePreviewsModule", () => {
             );
         });
 
-        it("is not added when personal tokens are disabled", async () => {
+        it("is added with OAuth only", async () => {
             const { registerMessageRenderer } = await load({
                 instances: [INSTANCE],
-                auth: {
-                    pat: false,
-                    oauth: {
-                        client_id: "client",
-                        redirect_uri: "https://element.example.com/plane-oauth-callback.html",
-                        token_exchange_url: "https://auth.example.com/plane/token",
-                    },
-                },
+                auth: { pat: false, oauth: OAUTH },
+            });
+
+            expect(registerMessageRenderer).toHaveBeenCalled();
+        });
+
+        it("is not added in Element Desktop with OAuth only, which it cannot use", async () => {
+            vi.stubGlobal("electron", {});
+            const { registerMessageRenderer } = await load({
+                instances: [INSTANCE],
+                auth: { pat: false, oauth: OAUTH },
             });
 
             expect(registerMessageRenderer).not.toHaveBeenCalled();

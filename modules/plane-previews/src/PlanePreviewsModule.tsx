@@ -7,20 +7,20 @@ Please see LICENSE in the repository root for full details.
 
 import type { Api, I18nApi, MatrixEvent, Module, UrlPreviewHandler } from "@element-hq/element-web-module-api";
 import { CONFIG_KEY, parsePlanePreviewsConfig, type PlanePreviewsConfig } from "./config";
+import { OAuthTokens } from "./OAuthTokens";
 import { PersonalTokens } from "./PersonalTokens";
+import { PlaneAccounts } from "./PlaneAccounts";
 import { PlaneApiClient } from "./PlaneApiClient";
-import type { PlaneCredentialProvider } from "./PlaneCredentialProvider";
+import { PlaneOAuth } from "./PlaneOAuth";
 import { PlaneLinkMessage } from "./PlaneLinkMessage";
 import { PlaneTokenDialog, type PlaneTokenDialogProps } from "./PlaneTokenDialog";
 import { PlanePreviews } from "./PlanePreviews";
 import { buildPlaneInstanceFinder, buildPlaneLinkRegex, parsePlaneLink } from "./planeLinks";
+import { registerModuleSettings } from "./moduleSettings";
 import { name as ModuleName } from "../package.json";
 import Translations from "./translations.json";
 
 type ModuleApi = Pick<Api, "config" | "urlPreviews" | "i18n" | "settings" | "customComponents" | "openDialog">;
-
-// Used when personal tokens are disabled, until OAuth comes: every link keeps its usual preview.
-const noCredentials: PlaneCredentialProvider = { getAuthHeaders: async () => null };
 
 /**
  * Module that shows authenticated previews of links to Plane work items, projects and cycles: each viewer's client
@@ -57,22 +57,25 @@ export default class PlanePreviewsModule implements Module {
             i18n.registerLanguage(language, translations);
         }
 
+        registerModuleSettings(this.api.settings);
         const tokens = config.pat ? new PersonalTokens(this.api.settings) : undefined;
-        const client = new PlaneApiClient(tokens ?? noCredentials);
+        // Element Desktop cannot receive Plane's answer on the callback page: personal tokens only.
+        const oauth =
+            config.oauth && !isDesktop() ? new OAuthTokens(this.api.settings, new PlaneOAuth(config.oauth)) : undefined;
+        const accounts = new PlaneAccounts(tokens, oauth);
+        const client = new PlaneApiClient(accounts);
         const previews = new PlanePreviews(
             client,
             (key, variables) => i18n.translate(key, variables),
             () => i18n.language,
             isDesktop(),
-            (instance) => void tokens?.checkRefusal(instance, (token) => client.getApiTokenUser(instance, token)),
+            (instance) => void accounts.checkRefusal(instance, client),
         );
         this.previews = previews;
         this.api.urlPreviews.registerPreviewHandler(buildPlaneLinkRegex(config.instances), this.preview);
 
-        if (tokens) {
-            tokens.changes.watch(() => previews.clear());
-            this.registerConnectInvitation(config, tokens, client, i18n);
-        }
+        accounts.changes.watch(() => previews.clear());
+        if (tokens) this.registerConnectInvitation(config, tokens, client, i18n);
     }
 
     /**

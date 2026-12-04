@@ -8,7 +8,8 @@ Users connect from the invitation shown under messages with such links: they pas
 token, which the module checks with Plane and keeps on the device only. When Plane later refuses the token (expired
 or revoked), the invitation comes back to reconnect.
 
-Work in progress: OAuth is not supported yet.
+On Element Web, users can also connect through Plane's OAuth: see [OAuth](#oauth-element-web). Work in progress: the
+button to connect this way is not there yet.
 
 ## Configuration
 
@@ -44,3 +45,59 @@ Recognised links:
     }
 }
 ```
+
+## OAuth (Element Web)
+
+Connecting through OAuth spares users the token to copy, gives a read-only access, and renews itself. Element Desktop
+cannot receive Plane's answer, so it keeps to personal tokens.
+
+1. **Register an OAuth app** in the Plane workspace: Settings → Apps / Integrations → build your own app.
+    - Redirect URI: the callback page, next to the module's `index.js`, e.g.
+      `https://element.example.com/modules/plane-previews/plane-oauth-callback.html`.
+    - Permission: read.
+    - Note the client id and the client secret.
+2. **Run a token exchange endpoint.** Plane's OAuth apps need their client secret to issue tokens, and the secret must
+   not reach the browser: the endpoint holds it and talks to Plane for the module. See [its contract](#token-exchange-endpoint)
+   below, and the example in `token-exchange/server.mjs`.
+3. **Allow Element's origin** in Plane's `CORS_ALLOWED_ORIGINS` (as for personal tokens) and in the endpoint.
+4. **Configure the module:**
+
+```json
+{
+    "io.element.element-web-modules.plane-previews": {
+        "instances": ["https://plane.example.com"],
+        "auth": {
+            "pat": true,
+            "oauth": {
+                "client_id": "<client id>",
+                "redirect_uri": "https://element.example.com/modules/plane-previews/plane-oauth-callback.html",
+                "token_exchange_url": "https://auth.example.com/plane/token"
+            }
+        }
+    }
+}
+```
+
+The tokens stay on the user's device. A user connects to an instance with OAuth or with a personal token, not both.
+
+### Token exchange endpoint
+
+The module sends it `POST` requests from Element Web's origin (CORS), with an `application/x-www-form-urlencoded`
+body:
+
+- to exchange the code: `grant_type=authorization_code`, `code`, `redirect_uri` and `code_verifier`;
+- to renew the tokens: `grant_type=refresh_token` and `refresh_token`.
+
+The endpoint forwards only these parameters to Plane's `/auth/o/token/`, authenticated with the client id and secret
+(HTTP Basic), and passes Plane's answer back as is: the tokens (`access_token`, `refresh_token`, `expires_in`), or
+Plane's error status with its `{"error": …}` body. The module asks the user to reconnect on `invalid_grant`. The
+endpoint must answer with `Cache-Control: no-store` and never log the requests, which carry codes and tokens.
+
+The example needs Node.js 18 or later and no dependency:
+
+```sh
+PLANE_URL=https://plane.example.com CLIENT_ID=<client id> CLIENT_SECRET=<client secret> \
+ALLOWED_ORIGINS=https://element.example.com PORT=8787 node token-exchange/server.mjs
+```
+
+Serve it over HTTPS, e.g. behind your reverse proxy.

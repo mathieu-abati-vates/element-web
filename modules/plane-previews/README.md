@@ -14,14 +14,15 @@ Work in progress: OAuth is not supported yet.
 
 Under the configuration key `io.element.element-web-modules.plane-previews`:
 
-| Key                             | Type     | Description                                                 |
-| ------------------------------- | -------- | ----------------------------------------------------------- |
-| `instances`                     | string[] | Required. Origins of the Plane instances.                   |
-| `auth.pat`                      | boolean  | Allow connecting with a personal API token. Default `true`. |
-| `auth.oauth.client_id`          | string   | Client id of the OAuth app registered in Plane.             |
-| `auth.oauth.redirect_uri`       | string   | Callback page Plane redirects to after consent.             |
-| `auth.oauth.token_exchange_url` | string   | Endpoint holding the client secret, which talks to Plane.   |
-| `auth.oauth.scope`              | string   | Space-separated OAuth scopes. Default `read`.               |
+| Key                             | Type     | Description                                                                     |
+| ------------------------------- | -------- | ------------------------------------------------------------------------------- |
+| `instances`                     | string[] | Required. Origins of the Plane instances.                                       |
+| `auth.pat`                      | boolean  | Allow connecting with a personal API token. Default `true`.                     |
+| `auth.oauth.instance`           | string   | Instance the OAuth app is registered on. Required when `instances` has several. |
+| `auth.oauth.client_id`          | string   | Client id of the OAuth app registered in Plane.                                 |
+| `auth.oauth.redirect_uri`       | string   | Callback page Plane redirects to after consent.                                 |
+| `auth.oauth.token_exchange_url` | string   | Endpoint holding the client secret, which talks to Plane.                       |
+| `auth.oauth.scope`              | string   | Space-separated OAuth scopes. Default `read`.                                   |
 
 Recognised links:
 

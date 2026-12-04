@@ -1,5 +1,6 @@
 {
     "en": {
+        "account_button": "Plane account (%(host)s)",
         "active_cycle": "Active cycle: %(name)s",
         "assigned_to": "Assigned to %(names)s",
         "connect_invitation": "Connect your Plane account on %(host)s to preview this link",
@@ -8,8 +9,12 @@
         "cycle_status_current": "In progress",
         "cycle_status_draft": "Draft",
         "cycle_status_upcoming": "Upcoming",
+        "dialog_account_title": "Your Plane account",
         "dialog_busy": "Checking the token…",
         "dialog_cancel": "Cancel",
+        "dialog_connected_oauth": "Connected to %(host)s through Plane's authorization.",
+        "dialog_connected_token": "Connected to %(host)s with a personal access token.",
+        "dialog_disconnect": "Disconnect",
         "dialog_failed": "Could not check the token with Plane. Try again later.",
         "dialog_help": "In Plane, open your profile settings and create a personal access token, with an expiry date. Paste it here: it stays on this device.",
         "dialog_oauth_blocked": "Your browser blocked the Plane window. Allow pop-ups for this site, then try again.",
@@ -38,6 +43,7 @@
         "state_group_unstarted": "Todo"
     },
     "fr": {
+        "account_button": "Compte Plane (%(host)s)",
         "active_cycle": "Cycle actif : %(name)s",
         "assigned_to": "Assigné à %(names)s",
         "connect_invitation": "Connectez votre compte Plane sur %(host)s pour voir l'aperçu de ce lien",
@@ -46,8 +52,12 @@
         "cycle_status_current": "En cours",
         "cycle_status_draft": "Brouillon",
         "cycle_status_upcoming": "À venir",
+        "dialog_account_title": "Votre compte Plane",
         "dialog_busy": "Vérification du token…",
         "dialog_cancel": "Annuler",
+        "dialog_connected_oauth": "Connecté à %(host)s via l'autorisation Plane.",
+        "dialog_connected_token": "Connecté à %(host)s avec un token d'accès personnel.",
+        "dialog_disconnect": "Se déconnecter",
         "dialog_failed": "Impossible de vérifier le token auprès de Plane. Réessayez plus tard.",
         "dialog_help": "Dans Plane, ouvrez les paramètres de votre profil et créez un token d'accès personnel, avec une date d'expiration. Collez-le ici : il reste sur cet appareil.",
         "dialog_oauth_blocked": "Votre navigateur a bloqué la fenêtre Plane. Autorisez les pop-ups pour ce site, puis réessayez.",

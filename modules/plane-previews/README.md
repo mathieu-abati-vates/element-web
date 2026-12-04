@@ -6,7 +6,8 @@ URL.
 
 Users connect from the invitation shown under messages with such links: they paste a Plane personal access
 token, which the module checks with Plane and keeps on the device only. When Plane later refuses the token (expired
-or revoked), the invitation comes back to reconnect.
+or revoked), the invitation comes back to reconnect. Once connected, a "Plane account" button shows while the pointer is
+on such a message: it tells how the user is connected, and lets them disconnect or connect the other way.
 
 On Element Web, the same dialog also offers to connect through Plane's OAuth, when it is configured: see
 [OAuth](#oauth-element-web).

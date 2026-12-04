@@ -83,13 +83,35 @@ describe("PlaneLinkMessage", () => {
         expect(screen.getByRole("button", { name: "reconnect_invitation plane.example.com" })).toBeInTheDocument();
     });
 
-    it("shows only the message when connected", () => {
+    it("offers the Plane account only while the pointer is on the message, when connected", async () => {
+        const tokens = new FakeTokens();
+        tokens.states = { [INSTANCE]: "connected" };
+        const { onConnect } = renderMessage(tokens);
+
+        expect(screen.queryByRole("button", { name: /invitation/ })).not.toBeInTheDocument();
+        const account = screen.getByRole("button", { name: "account_button plane.example.com" });
+        // Laid over the message and invisible until then, so that it takes no room.
+        const overlay = account.parentElement!;
+        expect(overlay).toHaveStyle({ opacity: "0", position: "absolute" });
+
+        await userEvent.hover(screen.getByText("Original message"));
+        expect(overlay).toHaveStyle({ opacity: "1" });
+        await userEvent.click(account);
+        expect(onConnect).toHaveBeenCalledWith(INSTANCE);
+
+        await userEvent.unhover(screen.getByText("Original message"));
+        expect(overlay).toHaveStyle({ opacity: "0" });
+    });
+
+    it("shows the Plane account when the focus is on it", () => {
         const tokens = new FakeTokens();
         tokens.states = { [INSTANCE]: "connected" };
         renderMessage(tokens);
 
-        expect(screen.getByText("Original message")).toBeInTheDocument();
-        expect(screen.queryByRole("button")).not.toBeInTheDocument();
+        const account = screen.getByRole("button", { name: "account_button plane.example.com" });
+        act(() => account.focus());
+
+        expect(account.parentElement).toHaveStyle({ opacity: "1" });
     });
 
     it("does not invite to an instance the user has no way to connect to", () => {
@@ -97,8 +119,9 @@ describe("PlaneLinkMessage", () => {
         tokens.unconnectable.add(OTHER);
         renderMessage(tokens, [INSTANCE, OTHER]);
 
-        expect(screen.getAllByRole("button")).toHaveLength(1);
-        expect(screen.getByRole("button", { name: "connect_invitation plane.example.com" })).toBeInTheDocument();
+        expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+            "connect_invitation plane.example.com",
+        ]);
     });
 
     it("invites once per instance that needs a token", () => {
@@ -108,6 +131,7 @@ describe("PlaneLinkMessage", () => {
 
         expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
             "connect_invitation plane.vm.test",
+            "account_button plane.example.com",
         ]);
     });
 
@@ -119,10 +143,10 @@ describe("PlaneLinkMessage", () => {
 
         act(() => tokens.update({ [INSTANCE]: "connected" }, true));
         expect(onMount).toHaveBeenCalledTimes(2);
-        expect(screen.queryByRole("button")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /invitation/ })).not.toBeInTheDocument();
 
         act(() => tokens.update({ [INSTANCE]: "rejected" }, false));
         expect(onMount).toHaveBeenCalledTimes(2);
-        expect(screen.getByRole("button")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /reconnect_invitation/ })).toBeInTheDocument();
     });
 });

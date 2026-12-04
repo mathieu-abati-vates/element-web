@@ -22,13 +22,19 @@ const i18n = {
     translate: (key: string, variables?: { host?: string }) => `${key} ${variables?.host ?? ""}`.trim(),
 } as unknown as I18nApi;
 
-const renderDialog = ({ personalToken = true, oauth = false } = {}) => {
+const renderDialog = ({
+    personalToken = true,
+    oauth = false,
+    mode = undefined,
+}: { personalToken?: boolean; oauth?: boolean; mode?: "oauth" | "token" } = {}) => {
     const client = { getApiTokenUser: vi.fn<PlaneApiClient["getApiTokenUser"]>() };
     const accounts = {
         canUsePersonalToken: personalToken,
         canUseOAuth: vi.fn(() => oauth),
         connectWithToken: vi.fn<PlaneAccounts["connectWithToken"]>().mockResolvedValue(undefined),
         connectWithOAuth: vi.fn<PlaneAccounts["connectWithOAuth"]>(),
+        getMode: vi.fn(() => mode),
+        disconnect: vi.fn<PlaneAccounts["disconnect"]>().mockResolvedValue(undefined),
     };
     const onSubmit = vi.fn();
     const onCancel = vi.fn();
@@ -116,6 +122,28 @@ describe("PlaneTokenDialog", () => {
         renderDialog();
         expect(screen.queryByRole("button", { name: "dialog_oauth_connect" })).not.toBeInTheDocument();
         expect(screen.queryByText("dialog_token_separator")).not.toBeInTheDocument();
+    });
+
+    it("tells how the user is connected, and disconnects", async () => {
+        const { accounts, onSubmit } = renderDialog({ oauth: true, mode: "token" });
+        expect(screen.getByText("dialog_connected_token plane.example.com")).toBeInTheDocument();
+        // The other way to connect stays on offer, to switch to it.
+        expect(screen.getByRole("button", { name: "dialog_oauth_connect" })).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole("button", { name: "dialog_disconnect" }));
+
+        expect(accounts.disconnect).toHaveBeenCalledWith(INSTANCE);
+        expect(onSubmit).toHaveBeenCalledWith(true);
+    });
+
+    it("tells about an OAuth connection", () => {
+        renderDialog({ oauth: true, mode: "oauth" });
+        expect(screen.getByText("dialog_connected_oauth plane.example.com")).toBeInTheDocument();
+    });
+
+    it("offers no disconnection when not connected", () => {
+        renderDialog();
+        expect(screen.queryByRole("button", { name: "dialog_disconnect" })).not.toBeInTheDocument();
     });
 
     describe("OAuth", () => {

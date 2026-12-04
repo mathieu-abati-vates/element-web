@@ -216,6 +216,23 @@ describe("PlanePreviewsModule", () => {
             );
         });
 
+        it("opens the dialog as the user's account once connected", async () => {
+            vi.spyOn(console, "debug").mockImplementation(() => {});
+            const created = createApi({ instances: [INSTANCE] }, JSON.stringify({ [INSTANCE]: "plane_api_a" }));
+            await new PlanePreviewsModule(created.api).load();
+            const [, renderer] = created.registerMessageRenderer.mock.calls[0];
+
+            render(renderer({ mxEvent: message(`Look at ${LINK}`) }, () => <p>Original message</p>));
+            await userEvent.hover(screen.getByText("Original message"));
+            await userEvent.click(screen.getByRole("button", { name: "account_button" }));
+
+            expect(created.openDialog).toHaveBeenCalledWith(
+                { title: "dialog_account_title" },
+                PlaneTokenDialog,
+                expect.objectContaining({ instance: INSTANCE }),
+            );
+        });
+
         it("is added with OAuth only", async () => {
             const { registerMessageRenderer } = await load({
                 instances: [INSTANCE],

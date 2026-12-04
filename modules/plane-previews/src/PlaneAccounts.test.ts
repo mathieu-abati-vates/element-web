@@ -147,4 +147,23 @@ describe("PlaneAccounts", () => {
             accountsOf(fakePersonal(), fakeOAuth(false)).connectWithOAuth("http://plane.vm.test", {} as Window),
         ).rejects.toThrow();
     });
+
+    it("tells how the user is connected", () => {
+        expect(accountsOf(fakePersonal(), fakeOAuth(true)).getMode(INSTANCE)).toBe("oauth");
+        expect(accountsOf(fakePersonal(), fakeOAuth(false)).getMode(INSTANCE)).toBe("token");
+        expect(accountsOf(fakePersonal("missing"), fakeOAuth(false)).getMode(INSTANCE)).toBeUndefined();
+        expect(accountsOf().getMode(INSTANCE)).toBeUndefined();
+    });
+
+    it("forgets the credential on disconnection", async () => {
+        const personal = fakePersonal("missing");
+        const oauth = fakeOAuth(true);
+        await accountsOf(personal, oauth).disconnect(INSTANCE);
+        expect(oauth.setTokens).toHaveBeenCalledWith(INSTANCE, null);
+        expect(personal.setToken).not.toHaveBeenCalled();
+
+        const tokenOnly = fakePersonal();
+        await accountsOf(tokenOnly, fakeOAuth(false)).disconnect(INSTANCE);
+        expect(tokenOnly.setToken).toHaveBeenCalledWith(INSTANCE, null);
+    });
 });

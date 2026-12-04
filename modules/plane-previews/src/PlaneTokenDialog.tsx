@@ -30,7 +30,8 @@ const BUTTONS_STYLE = { display: "flex", justifyContent: "flex-end", gap: "var(-
 
 /**
  * Dialog where the user connects to a Plane instance: through OAuth when the instance has an OAuth app, or by
- * pasting a personal API token, which is checked with Plane before it is saved.
+ * pasting a personal API token, which is checked with Plane before it is saved. When the user is already connected,
+ * it tells how, and offers to disconnect or to connect the other way instead.
  */
 export function PlaneTokenDialog({
     instance,
@@ -42,6 +43,8 @@ export function PlaneTokenDialog({
 }: PlaneTokenDialogProps & DialogProps<boolean>): JSX.Element {
     const oauth = accounts.canUseOAuth(instance);
     const personalToken = accounts.canUsePersonalToken;
+    const mode = accounts.getMode(instance);
+    const host = new URL(instance).host;
     const cancelButton = (
         <Button type="button" kind="secondary" onClick={onCancel}>
             {i18n.translate("dialog_cancel")}
@@ -53,6 +56,23 @@ export function PlaneTokenDialog({
     return (
         <TooltipProvider>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--cpd-space-6x)" }}>
+                {mode && (
+                    <div style={{ display: "flex", alignItems: "center", gap: "var(--cpd-space-4x)" }}>
+                        <Text size="md" weight="semibold" style={{ flex: 1 }}>
+                            {i18n.translate(mode === "oauth" ? "dialog_connected_oauth" : "dialog_connected_token", {
+                                host,
+                            })}
+                        </Text>
+                        <Button
+                            type="button"
+                            kind="secondary"
+                            destructive
+                            onClick={() => void accounts.disconnect(instance).then(() => onSubmit(true))}
+                        >
+                            {i18n.translate("dialog_disconnect")}
+                        </Button>
+                    </div>
+                )}
                 {oauth && (
                     <OAuthConnection
                         instance={instance}

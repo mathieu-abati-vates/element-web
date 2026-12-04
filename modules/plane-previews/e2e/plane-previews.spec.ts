@@ -278,5 +278,20 @@ test.describe("Plane previews with OAuth", () => {
         expect(JSON.parse(stored["module.planePreviews.oauthTokens"])).toEqual({
             [PLANE]: { accessToken: ACCESS_TOKEN, refreshToken: "oauth_refresh", expiresAt: expect.any(Number) },
         });
+
+        // The account, from the message, tells how the user is connected and lets them disconnect.
+        await lastMessage(page).getByText("Look at").hover();
+        await lastMessage(page).getByRole("button", { name: "Plane account (plane.example.test)" }).click();
+        const account = page.getByRole("dialog", { name: "Your Plane account" });
+        await expect(account.getByText("Connected to plane.example.test through Plane's authorization.")).toBeVisible();
+        await account.getByRole("button", { name: "Disconnect" }).click();
+        await expect(account).toBeHidden();
+
+        await expect(lastMessage(page).getByText(TITLE)).toBeHidden();
+        await expect(
+            lastMessage(page).getByRole("button", {
+                name: "Connect your Plane account on plane.example.test to preview this link",
+            }),
+        ).toBeVisible();
     });
 });

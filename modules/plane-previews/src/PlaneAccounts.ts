@@ -78,6 +78,18 @@ export class PlaneAccounts implements PlaneCredentialProvider {
         if (this.personal?.getToken(instance)) await this.personal.setToken(instance, null);
     }
 
+    /** How the user is connected to an instance, if they are. */
+    public getMode(instance: string): "oauth" | "token" | undefined {
+        if (this.oauth?.has(instance)) return "oauth";
+        return this.personal?.getToken(instance) ? "token" : undefined;
+    }
+
+    /** Forget the user's credential for an instance, whichever it is. The previews of the instance stop. */
+    public async disconnect(instance: string): Promise<void> {
+        if (this.oauth?.has(instance)) await this.oauth.setTokens(instance, null);
+        if (this.personal?.getToken(instance)) await this.personal.setToken(instance, null);
+    }
+
     public getState(instance: string): AccountState {
         if (this.oauth?.has(instance)) return this.oauth.getState(instance);
         return this.personal?.getState(instance) ?? "missing";

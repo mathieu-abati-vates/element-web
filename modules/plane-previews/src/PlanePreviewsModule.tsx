@@ -103,7 +103,7 @@ export default class PlanePreviewsModule implements Module {
             event.type === "m.room.message" ? findInstances(messageText(event.content)) : [];
 
         const openTokenDialog = (instance: string): void => {
-            const connected = accounts.getMode(instance) !== undefined;
+            const connected = accounts.getState(instance) === "connected";
             this.api.openDialog<boolean, PlaneTokenDialogProps>(
                 { title: i18n.translate(connected ? "dialog_account_title" : "dialog_title") },
                 PlaneTokenDialog,

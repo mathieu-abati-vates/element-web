@@ -61,7 +61,9 @@ export default class PlanePreviewsModule implements Module {
         const tokens = config.pat ? new PersonalTokens(this.api.settings) : undefined;
         // Element Desktop cannot receive Plane's answer on the callback page: personal tokens only.
         const oauth =
-            config.oauth && !isDesktop() ? new OAuthTokens(this.api.settings, new PlaneOAuth(config.oauth)) : undefined;
+            config.oauth && !isDesktop()
+                ? new OAuthTokens(this.api.settings, [new PlaneOAuth(config.oauth)])
+                : undefined;
         const accounts = new PlaneAccounts(tokens, oauth);
         const client = new PlaneApiClient(accounts);
         const previews = new PlanePreviews(

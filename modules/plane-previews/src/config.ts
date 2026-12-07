@@ -30,7 +30,8 @@ const ModuleConfigSchema = z.looseObject({
     auth: z.optional(
         z.looseObject({
             pat: z.optional(z.boolean()),
-            oauth: z.optional(OAuthConfigSchema),
+            // One OAuth app, or a list of them: an OAuth app only exists on one instance.
+            oauth: z.optional(z.union([OAuthConfigSchema, z.array(OAuthConfigSchema)])),
         }),
     ),
 });
@@ -61,8 +62,8 @@ export interface PlanePreviewsConfig {
     instances: string[];
     /** Whether users may connect with a personal API token. */
     pat: boolean;
-    /** OAuth settings, if OAuth is enabled. */
-    oauth?: PlaneOAuthConfig;
+    /** OAuth settings of each instance that has an OAuth app; empty when OAuth is disabled. */
+    oauth: PlaneOAuthConfig[];
 }
 
 /** Parse a `http(s)` URL, or throw with a message naming the config field. */
@@ -105,18 +106,20 @@ export function parsePlanePreviewsConfig(value: unknown): PlanePreviewsConfig {
     const instances = [...new Set(result.data.instances.map((value) => parseInstance(value)))];
     const pat = auth?.pat ?? true;
 
-    let oauth: PlaneOAuthConfig | undefined;
-    if (auth?.oauth) {
-        oauth = {
-            instance: parseOAuthInstance(auth.oauth.instance, instances),
-            clientId: auth.oauth.client_id,
-            redirectUri: parseHttpUrl(auth.oauth.redirect_uri, "auth.oauth.redirect_uri").toString(),
-            tokenExchangeUrl: parseHttpUrl(auth.oauth.token_exchange_url, "auth.oauth.token_exchange_url").toString(),
-            scope: auth.oauth.scope ?? DEFAULT_OAUTH_SCOPE,
-        };
+    const oauthApps = auth?.oauth === undefined ? [] : [auth.oauth].flat();
+    const oauth = oauthApps.map((app): PlaneOAuthConfig => ({
+        instance: parseOAuthInstance(app.instance, instances),
+        clientId: app.client_id,
+        redirectUri: parseHttpUrl(app.redirect_uri, "auth.oauth.redirect_uri").toString(),
+        tokenExchangeUrl: parseHttpUrl(app.token_exchange_url, "auth.oauth.token_exchange_url").toString(),
+        scope: app.scope ?? DEFAULT_OAUTH_SCOPE,
+    }));
+    const duplicate = oauth.find((app, index) => oauth.findIndex((other) => other.instance === app.instance) < index);
+    if (duplicate) {
+        throw new Error(`"auth.oauth" has several OAuth apps for ${duplicate.instance}`);
     }
 
-    if (!pat && !oauth) {
+    if (!pat && oauth.length === 0) {
         throw new Error(`"${CONFIG_KEY}": enable at least one of "auth.pat" or "auth.oauth"`);
     }
 

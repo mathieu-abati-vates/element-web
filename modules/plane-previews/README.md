@@ -20,6 +20,7 @@ Under the configuration key `io.element.element-web-modules.plane-previews`:
 | ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
 | `instances`                     | string[] | Required. Origins of the Plane instances.                                                               |
 | `auth.pat`                      | boolean  | Allow connecting with a personal API token. Default `true`.                                             |
+| `auth.oauth`                    | object   | An OAuth app, or a list of them, one per instance: see [OAuth](#oauth-element-web).                     |
 | `auth.oauth.instance`           | string   | Instance the OAuth app is registered on. Required when `instances` has several.                         |
 | `auth.oauth.client_id`          | string   | Client id of the OAuth app registered in Plane.                                                         |
 | `auth.oauth.redirect_uri`       | string   | Callback page Plane redirects to after consent: `plane-oauth-callback.html`, served next to `index.js`. |
@@ -80,6 +81,42 @@ cannot receive Plane's answer, so it keeps to personal tokens.
 ```
 
 The tokens stay on the user's device. A user connects to an instance with OAuth or with a personal token, not both.
+
+### Several instances
+
+An OAuth app only exists on the Plane instance it is registered on, so each instance users should connect to with
+OAuth needs its own app and its own token exchange endpoint, holding that app's secret (e.g. one
+`token-exchange/server.mjs` per instance). Give `auth.oauth` a list, with one entry per instance and its `instance`
+set. The redirect URI can be the same for all of them. Instances without an entry offer personal tokens only, if
+`auth.pat` allows them.
+
+```json
+{
+    "io.element.element-web-modules.plane-previews": {
+        "instances": ["https://plane.example.com", "https://plane.example.org"],
+        "auth": {
+            "pat": true,
+            "oauth": [
+                {
+                    "instance": "https://plane.example.com",
+                    "client_id": "<client id on plane.example.com>",
+                    "redirect_uri": "https://element.example.com/modules/plane-previews/plane-oauth-callback.html",
+                    "token_exchange_url": "https://auth.example.com/plane-com/token"
+                },
+                {
+                    "instance": "https://plane.example.org",
+                    "client_id": "<client id on plane.example.org>",
+                    "redirect_uri": "https://element.example.com/modules/plane-previews/plane-oauth-callback.html",
+                    "token_exchange_url": "https://auth.example.com/plane-org/token"
+                }
+            ]
+        }
+    }
+}
+```
+
+When an instance's entry is removed, its OAuth connections stop once their access token expires: the users are then
+invited to reconnect with a personal token, if `auth.pat` allows them.
 
 ### Token exchange endpoint
 

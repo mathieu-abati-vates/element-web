@@ -5,12 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { Fragment, type JSX, useCallback, useState, useSyncExternalStore } from "react";
-import type { I18nApi, Watchable } from "@element-hq/element-web-module-api";
+import { Fragment, type JSX, useState } from "react";
+import type { I18nApi } from "@element-hq/element-web-module-api";
 import { IconButton, TextButton, TooltipProvider } from "@vector-im/compound-web";
 import SettingsIcon from "@vector-im/compound-design-tokens/assets/web/icons/settings";
 
 import type { PlaneAccounts } from "./PlaneAccounts";
+import { useWatched } from "./useWatched";
 
 /** Props of {@link PlaneLinkMessage}. */
 export interface PlaneLinkMessageProps {
@@ -105,19 +106,4 @@ export function PlaneLinkMessage({
             )}
         </div>
     );
-}
-
-/**
- * Re-render when a watchable changes. The module API has `useWatchable`, but its build takes React from the
- * host page (`window.React`), which tests do not have.
- */
-function useWatched<T>(watchable: Watchable<T>): T {
-    const subscribe = useCallback(
-        (onChange: () => void) => {
-            watchable.watch(onChange);
-            return () => watchable.unwatch(onChange);
-        },
-        [watchable],
-    );
-    return useSyncExternalStore(subscribe, () => watchable.value);
 }

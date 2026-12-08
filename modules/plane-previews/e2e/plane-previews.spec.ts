@@ -251,7 +251,12 @@ test.describe("Plane previews with OAuth", () => {
                 instances: [PLANE],
                 auth: {
                     pat: true,
-                    oauth: { client_id: "client", redirect_uri: CALLBACK, token_exchange_url: EXCHANGE },
+                    // A path, taken on Element's origin: CALLBACK.
+                    oauth: {
+                        client_id: "client",
+                        redirect_uri: new URL(CALLBACK).pathname,
+                        token_exchange_url: EXCHANGE,
+                    },
                 },
             },
         },

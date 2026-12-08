@@ -61,6 +61,50 @@ describe("parsePlanePreviewsConfig", () => {
         ]);
     });
 
+    // Lets Element deployments on several hosts share one configuration.
+    it("takes OAuth URLs given as paths on Element's origin", () => {
+        const config = parsePlanePreviewsConfig(
+            {
+                instances: ["https://plane.example.com"],
+                auth: {
+                    oauth: {
+                        ...OAUTH,
+                        redirect_uri: "/modules/plane-previews/plane-oauth-callback.html",
+                        token_exchange_url: "/plane-oauth/token",
+                    },
+                },
+            },
+            "https://chat-beta.example.com",
+        );
+        expect(config.oauth[0].redirectUri).toBe(
+            "https://chat-beta.example.com/modules/plane-previews/plane-oauth-callback.html",
+        );
+        expect(config.oauth[0].tokenExchangeUrl).toBe("https://chat-beta.example.com/plane-oauth/token");
+    });
+
+    it("takes OAuth paths on the page's origin by default", () => {
+        const config = parsePlanePreviewsConfig({
+            instances: ["https://plane.example.com"],
+            auth: { oauth: { ...OAUTH, token_exchange_url: "/plane-oauth/token" } },
+        });
+        expect(config.oauth[0].tokenExchangeUrl).toBe(`${window.location.origin}/plane-oauth/token`);
+        // Absolute URLs are kept.
+        expect(config.oauth[0].redirectUri).toBe(OAUTH.redirect_uri);
+    });
+
+    // Element Desktop serves Element from vector://vector, and only offers personal tokens, which this must not stop.
+    it("accepts OAuth paths on Element Desktop's origin", () => {
+        expect(() =>
+            parsePlanePreviewsConfig(
+                {
+                    instances: ["https://plane.example.com"],
+                    auth: { oauth: { ...OAUTH, redirect_uri: "/modules/plane-previews/plane-oauth-callback.html" } },
+                },
+                "vector://vector",
+            ),
+        ).not.toThrow();
+    });
+
     it("takes the only instance for a list of one OAuth app", () => {
         const config = parsePlanePreviewsConfig({ instances: ["https://plane.example.com"], auth: { oauth: [OAUTH] } });
         expect(config.oauth[0].instance).toBe("https://plane.example.com");
@@ -156,6 +200,17 @@ describe("parsePlanePreviewsConfig", () => {
             {
                 instances: ["https://plane.example.com"],
                 auth: { oauth: { ...OAUTH, instance: "https://plane.example.com/acme" } },
+            },
+        ],
+        [
+            "OAuth with a relative path",
+            { instances: ["https://plane.example.com"], auth: { oauth: { ...OAUTH, redirect_uri: "callback.html" } } },
+        ],
+        [
+            "OAuth with a URL without its scheme",
+            {
+                instances: ["https://plane.example.com"],
+                auth: { oauth: { ...OAUTH, token_exchange_url: "//auth.example.com/token" } },
             },
         ],
         [

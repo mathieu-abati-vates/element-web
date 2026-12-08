@@ -48,9 +48,9 @@ export interface PlaneOAuthConfig {
     instance: string;
     /** Client id of the OAuth app registered in Plane. */
     clientId: string;
-    /** Callback page Plane redirects to after consent. */
+    /** Callback page Plane redirects to after consent, as an absolute URL. */
     redirectUri: string;
-    /** Endpoint that holds the client secret and exchanges codes and refresh tokens with Plane. */
+    /** Endpoint that holds the client secret and exchanges codes and refresh tokens with Plane, as an absolute URL. */
     tokenExchangeUrl: string;
     /** Space-separated OAuth scopes. */
     scope: string;
@@ -81,6 +81,16 @@ function parseHttpUrl(value: string, field: string): URL {
 }
 
 /**
+ * Parse the URL of a page or endpoint served next to Element: an http(s) URL, or a path starting with `/`, taken on the
+ * origin Element is served from. With paths, deployments of Element on several hosts can share one configuration.
+ */
+function parseOwnUrl(value: string, field: string, origin: string): string {
+    // "//host/path" is a URL on another host, without its scheme: not a path.
+    if (value.startsWith("/") && !value.startsWith("//")) return new URL(value, origin).toString();
+    return parseHttpUrl(value, field).toString();
+}
+
+/**
  * Normalise an instance URL to its origin. Plane must be served at the root of its origin, since its
  * links and API paths start right after the host.
  */
@@ -95,8 +105,9 @@ function parseInstance(value: string, field = "instances"): string {
 /**
  * Parse and validate the Plane previews module configuration.
  * Throws on schema violations, invalid URLs, or when no way to authenticate is enabled.
+ * @param origin - the origin Element is served from, which OAuth URLs given as paths are taken on.
  */
-export function parsePlanePreviewsConfig(value: unknown): PlanePreviewsConfig {
+export function parsePlanePreviewsConfig(value: unknown, origin = window.location.origin): PlanePreviewsConfig {
     const result = ModuleConfigSchema.safeParse(value);
     if (!result.success) {
         throw new Error(`Errors in the module configuration for "${CONFIG_KEY}": ${result.error.message}`);
@@ -110,8 +121,8 @@ export function parsePlanePreviewsConfig(value: unknown): PlanePreviewsConfig {
     const oauth = oauthApps.map((app): PlaneOAuthConfig => ({
         instance: parseOAuthInstance(app.instance, instances),
         clientId: app.client_id,
-        redirectUri: parseHttpUrl(app.redirect_uri, "auth.oauth.redirect_uri").toString(),
-        tokenExchangeUrl: parseHttpUrl(app.token_exchange_url, "auth.oauth.token_exchange_url").toString(),
+        redirectUri: parseOwnUrl(app.redirect_uri, "auth.oauth.redirect_uri", origin),
+        tokenExchangeUrl: parseOwnUrl(app.token_exchange_url, "auth.oauth.token_exchange_url", origin),
         scope: app.scope ?? DEFAULT_OAUTH_SCOPE,
     }));
     const duplicate = oauth.find((app, index) => oauth.findIndex((other) => other.instance === app.instance) < index);

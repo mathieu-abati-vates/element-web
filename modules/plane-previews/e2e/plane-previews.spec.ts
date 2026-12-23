@@ -205,7 +205,7 @@ test.describe("Plane previews with a personal token", () => {
             chunk: { type: string; content: Record<string, unknown> }[];
         }>("GET", `/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=10`, user.accessToken);
         const message = chunk.find((event) => event.type === "m.room.message");
-        expect(message?.content["com.beeper.linkpreviews"]).toEqual([{ matched_url: LINK }]);
+        expect(message?.content["m.url_previews"]).toEqual([{ "matrix:matched_url": LINK }]);
     });
 });
 

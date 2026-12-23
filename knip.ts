@@ -106,9 +106,9 @@ export default {
             ],
         },
         "modules/plane-previews": {
-            // The example token exchange endpoint runs on its own, outside Element. The module's own entries
-            // come from its Vite config.
-            entry: ["token-exchange/server.mjs!"],
+            // The OAuth callback page has a Vite build of its own, see vite.config.ts. The example token exchange
+            // endpoint runs on its own, outside Element.
+            entry: ["src/oauthCallbackPage.ts!", "token-exchange/server.mjs!"],
             project: ["**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,pcss}!", "!e2e/**!", "!src/setupTests.ts!"],
         },
         ".": {

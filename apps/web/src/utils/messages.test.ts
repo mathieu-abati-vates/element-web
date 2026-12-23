@@ -231,7 +231,7 @@ describe("attachUrlPreviews", () => {
 
         await attachUrlPreviews(mxClient, mxRoom, snap, content, true);
 
-        expect(content["com.beeper.linkpreviews"]).toEqual([{ matched_url: "https://example.com" }]);
+        expect(content["m.url_previews"]).toEqual([{ "matrix:matched_url": "https://example.com" }]);
     });
 
     it("merges additionalBundleContent into a url-only bundle", async () => {
@@ -243,9 +243,7 @@ describe("attachUrlPreviews", () => {
 
         await attachUrlPreviews(mxClient, mxRoom, snap, content, true);
 
-        expect(content["com.beeper.linkpreviews"]).toEqual([
-            { "matched_url": "https://example.com", "custom:field": 7 },
-        ]);
+        expect(content["m.url_previews"]).toEqual([{ "matrix:matched_url": "https://example.com", "custom:field": 7 }]);
     });
 });
 
@@ -468,7 +466,7 @@ describe("attachUrlPreviews in an encrypted room", () => {
 
         expect(await attachUrlPreviews(mxClient, mxRoom, snap, content, true)).toBe(false);
 
-        expect(content["com.beeper.linkpreviews"]).toEqual([{ matched_url: "https://example.com" }]);
+        expect(content["m.url_previews"]).toEqual([{ "matrix:matched_url": "https://example.com" }]);
         expect(fetchMock.callHistory.called(IMAGE_HTTP_URL)).toBe(false);
         expect(uploadFile).not.toHaveBeenCalled();
         expect(mxRoom.addPendingEvent).not.toHaveBeenCalled();
